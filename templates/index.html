@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff7ed">
+  <title>Sound Step · IPA 音标练习</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <header class="topbar">
+    <button id="brand-home" class="brand" type="button">SOUND <span>STEP</span></button>
+    <div class="account-bar"><span id="profile" hidden></span><button id="logout" class="quiet-button" type="button" hidden>退出</button></div>
+  </header>
+
+  <main id="main" class="shell" tabindex="-1">
+    <section id="entry" class="entry-grid">
+      <div class="entry-copy">
+        <p class="eyebrow">广州版英语 · 三年级至六年级上册</p>
+        <h1>每天一步，练准每个音。</h1>
+        <div class="scope-row"><span><strong>10</strong> 天</span><span><strong>24</strong> 题/天</span><span><strong>44</strong> 个音素</span></div>
+      </div>
+      <form id="login-form" class="panel form-panel">
+        <div><p class="eyebrow">学习者账户</p><h2>继续今天的练习</h2></div>
+        <label for="login-name">昵称</label>
+        <input id="login-name" list="accounts" maxlength="16" required autocomplete="username">
+        <datalist id="accounts"></datalist>
+        <label for="login-pin">四位 PIN</label>
+        <input id="login-pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="current-password">
+        <button class="primary wide" type="submit">进入训练</button>
+        <button id="show-create" class="link-button" type="button">新建学习者账户</button>
+        <p id="login-message" class="message" aria-live="polite"></p>
+      </form>
+      <form id="create-form" class="panel form-panel" hidden>
+        <div><p class="eyebrow">账户管理</p><h2>新建学习者</h2></div>
+        <label for="create-name">昵称</label><input id="create-name" maxlength="16" required>
+        <label for="create-pin">学习者 PIN</label><input id="create-pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required>
+        <label for="admin-pin">管理 PIN</label><input id="admin-pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required>
+        <button class="primary wide" type="submit">创建账户</button>
+        <button id="show-login" class="link-button" type="button">返回登录</button>
+        <p id="create-message" class="message" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section id="home" hidden>
+      <div class="page-heading"><div><p class="eyebrow">10 天训练计划</p><h1>选择今天的进度</h1></div><p id="plan-summary" class="summary-copy"></p></div>
+      <nav id="day-grid" class="day-grid" aria-label="每日训练"></nav>
+      <section class="day-detail" aria-live="polite">
+        <div><p id="selected-day-label" class="eyebrow"></p><h2 id="selected-day-title"></h2><p id="selected-day-progress" class="summary-copy"></p></div>
+        <div class="type-counts"><span>辨音 <strong>8</strong></span><span>音标选词 <strong>8</strong></span><span>填空 <strong>8</strong></span></div>
+        <button id="start-day" class="primary" type="button">开始本日训练</button>
+      </section>
+      <section id="stats" class="stats" aria-label="学习统计" aria-live="polite"></section>
+    </section>
+
+    <section id="practice" hidden>
+      <div class="practice-top">
+        <button id="leave-round" class="quiet-button" type="button">结束本轮</button>
+        <div class="progress-copy"><span id="round-label"></span><strong id="round-progress"></strong></div>
+      </div>
+      <div class="progress-track" aria-hidden="true"><span id="progress-fill"></span></div>
+      <article class="question-panel">
+        <p id="question-kind" class="eyebrow"></p>
+        <h1 id="question-prompt" class="prompt"></h1>
+        <button id="audio-prompt" class="audio-prompt" type="button" hidden><span id="audio-label"></span><span aria-hidden="true">▶</span></button>
+        <div id="choices" class="choices"></div>
+        <form id="fill-form" class="fill-form" hidden>
+          <label for="fill-answer">你的答案</label>
+          <div><input id="fill-answer" autocomplete="off" spellcheck="false"><button class="primary" type="submit">提交</button></div>
+        </form>
+        <div id="feedback" class="feedback" role="status" hidden>
+          <strong id="feedback-title"></strong><span id="feedback-answer"></span>
+          <button id="next-question" class="primary" type="button">下一题</button>
+        </div>
+      </article>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

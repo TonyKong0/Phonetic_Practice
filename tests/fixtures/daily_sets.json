@@ -1,0 +1,8 @@
+{
+  "meta": {"days": 1, "questionsPerDay": 3, "questionsPerType": 1, "coveredPhonemes": ["æ"], "exposedWordCount": 3, "sourceWordCount": 3},
+  "days": [{"day": 1, "questions": [
+    {"id": "D01-A01", "type": "odd_one_out", "prompt": "选出目标音素不同的一项。", "choices": [{"wordId": "cat", "focusPhoneme": "æ"}, {"wordId": "bag", "focusPhoneme": "æ"}, {"wordId": "hat", "focusPhoneme": "h"}], "answer": "hat"},
+    {"id": "D01-B01", "type": "phoneme_to_word", "prompt": "哪个单词包含音素 /æ/？", "phoneme": "æ", "choices": ["cat", "bag", "hat"], "answer": "cat"},
+    {"id": "D01-C01", "type": "fill", "direction": "ipa_to_word", "prompt": "根据音标写单词：/kæt/", "wordId": "cat", "answer": "cat"}
+  ]}]
+}

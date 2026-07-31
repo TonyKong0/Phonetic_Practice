@@ -1,0 +1,3308 @@
+{
+  "meta": {
+    "days": 10,
+    "questionsPerDay": 24,
+    "questionsPerType": 8,
+    "coveredPhonemes": [
+      "aɪ",
+      "aʊ",
+      "b",
+      "d",
+      "dʒ",
+      "e",
+      "eə",
+      "eɪ",
+      "f",
+      "h",
+      "iː",
+      "j",
+      "k",
+      "l",
+      "m",
+      "n",
+      "p",
+      "r",
+      "s",
+      "t",
+      "tʃ",
+      "uː",
+      "v",
+      "w",
+      "z",
+      "æ",
+      "ð",
+      "ŋ",
+      "ɑː",
+      "ɒ",
+      "ɔɪ",
+      "ɔː",
+      "ə",
+      "əʊ",
+      "ɜː",
+      "ɡ",
+      "ɪ",
+      "ɪə",
+      "ʃ",
+      "ʊ",
+      "ʊə",
+      "ʌ",
+      "ʒ",
+      "θ"
+    ],
+    "exposedWordCount": 536,
+    "sourceWordCount": 905,
+    "seed": 20260731
+  },
+  "days": [
+    {
+      "day": 1,
+      "questions": [
+        {
+          "id": "D01-A01",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "meet",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "twenty",
+              "focusPhoneme": "ɪ"
+            },
+            {
+              "wordId": "believe",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "twenty"
+        },
+        {
+          "id": "D01-A02",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "he",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "chicken",
+              "focusPhoneme": "ɪ"
+            },
+            {
+              "wordId": "middle",
+              "focusPhoneme": "ɪ"
+            }
+          ],
+          "answer": "he"
+        },
+        {
+          "id": "D01-A03",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "leg",
+              "focusPhoneme": "e"
+            },
+            {
+              "wordId": "test",
+              "focusPhoneme": "e"
+            },
+            {
+              "wordId": "we",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "we"
+        },
+        {
+          "id": "D01-A04",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "factory",
+              "focusPhoneme": "æ"
+            },
+            {
+              "wordId": "bank",
+              "focusPhoneme": "æ"
+            },
+            {
+              "wordId": "policewomen",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "policewomen"
+        },
+        {
+          "id": "D01-A05",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "glass",
+              "focusPhoneme": "ɑː"
+            },
+            {
+              "wordId": "green",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "are",
+              "focusPhoneme": "ɑː"
+            }
+          ],
+          "answer": "green"
+        },
+        {
+          "id": "D01-A06",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "museum",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "australia",
+              "focusPhoneme": "ɒ"
+            },
+            {
+              "wordId": "what",
+              "focusPhoneme": "ɒ"
+            }
+          ],
+          "answer": "museum"
+        },
+        {
+          "id": "D01-A07",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "feed",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "shorts",
+              "focusPhoneme": "ɔː"
+            },
+            {
+              "wordId": "drawing",
+              "focusPhoneme": "ɔː"
+            }
+          ],
+          "answer": "feed"
+        },
+        {
+          "id": "D01-A08",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "weekend",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "put",
+              "focusPhoneme": "ʊ"
+            },
+            {
+              "wordId": "occupation",
+              "focusPhoneme": "ʊ"
+            }
+          ],
+          "answer": "weekend"
+        },
+        {
+          "id": "D01-B01",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /iː/？",
+          "phoneme": "iː",
+          "choices": [
+            "grandfather",
+            "eat",
+            "turn"
+          ],
+          "answer": "eat"
+        },
+        {
+          "id": "D01-B02",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ɪ/？",
+          "phoneme": "ɪ",
+          "choices": [
+            "moon",
+            "meat",
+            "basketball"
+          ],
+          "answer": "basketball"
+        },
+        {
+          "id": "D01-B03",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /e/？",
+          "phoneme": "e",
+          "choices": [
+            "american",
+            "race",
+            "glue"
+          ],
+          "answer": "american"
+        },
+        {
+          "id": "D01-B04",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /æ/？",
+          "phoneme": "æ",
+          "choices": [
+            "pear",
+            "back",
+            "festival"
+          ],
+          "answer": "back"
+        },
+        {
+          "id": "D01-B05",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ɑː/？",
+          "phoneme": "ɑː",
+          "choices": [
+            "sunny",
+            "poet",
+            "garden"
+          ],
+          "answer": "garden"
+        },
+        {
+          "id": "D01-B06",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ɒ/？",
+          "phoneme": "ɒ",
+          "choices": [
+            "october",
+            "that",
+            "small"
+          ],
+          "answer": "october"
+        },
+        {
+          "id": "D01-B07",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ɔː/？",
+          "phoneme": "ɔː",
+          "choices": [
+            "study",
+            "traffic",
+            "sure"
+          ],
+          "answer": "sure"
+        },
+        {
+          "id": "D01-B08",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ʊ/？",
+          "phoneme": "ʊ",
+          "choices": [
+            "free",
+            "goodbye",
+            "also"
+          ],
+          "answer": "goodbye"
+        },
+        {
+          "id": "D01-C01",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ˈkreɪən/",
+          "wordId": "crayon",
+          "answer": "crayon"
+        },
+        {
+          "id": "D01-C02",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 breath 的音标。",
+          "wordId": "breath",
+          "answer": "/breθ/"
+        },
+        {
+          "id": "D01-C03",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/huːz/",
+          "wordId": "whose",
+          "answer": "whose"
+        },
+        {
+          "id": "D01-C04",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 does 的音标。",
+          "wordId": "does",
+          "answer": "/dʌz/"
+        },
+        {
+          "id": "D01-C05",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ˌɪnˈsaɪd/",
+          "wordId": "inside",
+          "answer": "inside"
+        },
+        {
+          "id": "D01-C06",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 my 的音标。",
+          "wordId": "my",
+          "answer": "/maɪ/"
+        },
+        {
+          "id": "D01-C07",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ˈsʌmə/",
+          "wordId": "summer",
+          "answer": "summer"
+        },
+        {
+          "id": "D01-C08",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 cinema 的音标。",
+          "wordId": "cinema",
+          "answer": "/ˈsɪnəmə/"
+        }
+      ]
+    },
+    {
+      "day": 2,
+      "questions": [
+        {
+          "id": "D02-A01",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "bedroom",
+              "focusPhoneme": "uː"
+            },
+            {
+              "wordId": "thirteen",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "noon",
+              "focusPhoneme": "uː"
+            }
+          ],
+          "answer": "thirteen"
+        },
+        {
+          "id": "D02-A02",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "month",
+              "focusPhoneme": "ʌ"
+            },
+            {
+              "wordId": "speak",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "brother",
+              "focusPhoneme": "ʌ"
+            }
+          ],
+          "answer": "speak"
+        },
+        {
+          "id": "D02-A03",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "surf",
+              "focusPhoneme": "ɜː"
+            },
+            {
+              "wordId": "t-shirt",
+              "focusPhoneme": "ɜː"
+            },
+            {
+              "wordId": "evening",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "evening"
+        },
+        {
+          "id": "D02-A04",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "children",
+              "focusPhoneme": "ə"
+            },
+            {
+              "wordId": "important",
+              "focusPhoneme": "ə"
+            },
+            {
+              "wordId": "sheep",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "sheep"
+        },
+        {
+          "id": "D02-A05",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "greeting",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "stomachache",
+              "focusPhoneme": "eɪ"
+            },
+            {
+              "wordId": "headache",
+              "focusPhoneme": "eɪ"
+            }
+          ],
+          "answer": "greeting"
+        },
+        {
+          "id": "D02-A06",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "smile",
+              "focusPhoneme": "aɪ"
+            },
+            {
+              "wordId": "fifteen",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "cry",
+              "focusPhoneme": "aɪ"
+            }
+          ],
+          "answer": "fifteen"
+        },
+        {
+          "id": "D02-A07",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "police-station",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "enjoy",
+              "focusPhoneme": "ɔɪ"
+            },
+            {
+              "wordId": "toy",
+              "focusPhoneme": "ɔɪ"
+            }
+          ],
+          "answer": "police-station"
+        },
+        {
+          "id": "D02-A08",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "keep",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "slow",
+              "focusPhoneme": "əʊ"
+            },
+            {
+              "wordId": "below",
+              "focusPhoneme": "əʊ"
+            }
+          ],
+          "answer": "keep"
+        },
+        {
+          "id": "D02-B01",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /uː/？",
+          "phoneme": "uː",
+          "choices": [
+            "noisy",
+            "in",
+            "group"
+          ],
+          "answer": "group"
+        },
+        {
+          "id": "D02-B02",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ʌ/？",
+          "phoneme": "ʌ",
+          "choices": [
+            "strong",
+            "floor",
+            "grandmother"
+          ],
+          "answer": "grandmother"
+        },
+        {
+          "id": "D02-B03",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ɜː/？",
+          "phoneme": "ɜː",
+          "choices": [
+            "bowl",
+            "worker",
+            "maths"
+          ],
+          "answer": "worker"
+        },
+        {
+          "id": "D02-B04",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ə/？",
+          "phoneme": "ə",
+          "choices": [
+            "o-clock",
+            "would",
+            "train-station"
+          ],
+          "answer": "o-clock"
+        },
+        {
+          "id": "D02-B05",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /eɪ/？",
+          "phoneme": "eɪ",
+          "choices": [
+            "exciting",
+            "cake",
+            "store"
+          ],
+          "answer": "cake"
+        },
+        {
+          "id": "D02-B06",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /aɪ/？",
+          "phoneme": "aɪ",
+          "choices": [
+            "nothing",
+            "drive",
+            "map"
+          ],
+          "answer": "drive"
+        },
+        {
+          "id": "D02-B07",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ɔɪ/？",
+          "phoneme": "ɔɪ",
+          "choices": [
+            "toilet",
+            "tuesday",
+            "second"
+          ],
+          "answer": "toilet"
+        },
+        {
+          "id": "D02-B08",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /əʊ/？",
+          "phoneme": "əʊ",
+          "choices": [
+            "learn",
+            "cold",
+            "fifth"
+          ],
+          "answer": "cold"
+        },
+        {
+          "id": "D02-C01",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 thing 的音标。",
+          "wordId": "thing",
+          "answer": "/θɪŋ/"
+        },
+        {
+          "id": "D02-C02",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/eɪt/",
+          "wordId": "eight",
+          "answer": "eight"
+        },
+        {
+          "id": "D02-C03",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 must 的音标。",
+          "wordId": "must",
+          "answer": "/məst、mʌst/"
+        },
+        {
+          "id": "D02-C04",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/hed/",
+          "wordId": "head",
+          "answer": "head"
+        },
+        {
+          "id": "D02-C05",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 to 的音标。",
+          "wordId": "to",
+          "answer": "/tu/"
+        },
+        {
+          "id": "D02-C06",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ˈfɪŋɡə/",
+          "wordId": "finger",
+          "answer": "finger"
+        },
+        {
+          "id": "D02-C07",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 glasses 的音标。",
+          "wordId": "glasses",
+          "answer": "/ˈɡlɑːsɪz/"
+        },
+        {
+          "id": "D02-C08",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ˈdræɡən/",
+          "wordId": "dragon",
+          "answer": "dragon"
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "questions": [
+        {
+          "id": "D03-A01",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "crowded",
+              "focusPhoneme": "aʊ"
+            },
+            {
+              "wordId": "people",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "shower",
+              "focusPhoneme": "aʊ"
+            }
+          ],
+          "answer": "people"
+        },
+        {
+          "id": "D03-A02",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "here",
+              "focusPhoneme": "ɪə"
+            },
+            {
+              "wordId": "meeting",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "year",
+              "focusPhoneme": "ɪə"
+            }
+          ],
+          "answer": "meeting"
+        },
+        {
+          "id": "D03-A03",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "season",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "careful",
+              "focusPhoneme": "eə"
+            },
+            {
+              "wordId": "where",
+              "focusPhoneme": "eə"
+            }
+          ],
+          "answer": "season"
+        },
+        {
+          "id": "D03-A04",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "purple",
+              "focusPhoneme": "p"
+            },
+            {
+              "wordId": "space",
+              "focusPhoneme": "p"
+            },
+            {
+              "wordId": "secret",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "secret"
+        },
+        {
+          "id": "D03-A05",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "beach",
+              "focusPhoneme": "b"
+            },
+            {
+              "wordId": "hamburger",
+              "focusPhoneme": "b"
+            },
+            {
+              "wordId": "tea",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "tea"
+        },
+        {
+          "id": "D03-A06",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "internet",
+              "focusPhoneme": "t"
+            },
+            {
+              "wordId": "seem",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "excited",
+              "focusPhoneme": "t"
+            }
+          ],
+          "answer": "seem"
+        },
+        {
+          "id": "D03-A07",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "email",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "lady",
+              "focusPhoneme": "d"
+            },
+            {
+              "wordId": "yesterday",
+              "focusPhoneme": "d"
+            }
+          ],
+          "answer": "email"
+        },
+        {
+          "id": "D03-A08",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "be",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "coke",
+              "focusPhoneme": "k"
+            },
+            {
+              "wordId": "record",
+              "focusPhoneme": "k"
+            }
+          ],
+          "answer": "be"
+        },
+        {
+          "id": "D03-B01",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /aʊ/？",
+          "phoneme": "aʊ",
+          "choices": [
+            "ask",
+            "night",
+            "our"
+          ],
+          "answer": "our"
+        },
+        {
+          "id": "D03-B02",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ɪə/？",
+          "phoneme": "ɪə",
+          "choices": [
+            "mooncake",
+            "the",
+            "zero"
+          ],
+          "answer": "zero"
+        },
+        {
+          "id": "D03-B03",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /eə/？",
+          "phoneme": "eə",
+          "choices": [
+            "was",
+            "there",
+            "had"
+          ],
+          "answer": "there"
+        },
+        {
+          "id": "D03-B04",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ʊə/？",
+          "phoneme": "ʊə",
+          "choices": [
+            "during",
+            "classroom",
+            "week"
+          ],
+          "answer": "during"
+        },
+        {
+          "id": "D03-B05",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /p/？",
+          "phoneme": "p",
+          "choices": [
+            "shop",
+            "love",
+            "advice"
+          ],
+          "answer": "shop"
+        },
+        {
+          "id": "D03-B06",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /b/？",
+          "phoneme": "b",
+          "choices": [
+            "father",
+            "busy",
+            "kid"
+          ],
+          "answer": "busy"
+        },
+        {
+          "id": "D03-B07",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /t/？",
+          "phoneme": "t",
+          "choices": [
+            "colour",
+            "horse",
+            "hospital"
+          ],
+          "answer": "hospital"
+        },
+        {
+          "id": "D03-B08",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /d/？",
+          "phoneme": "d",
+          "choices": [
+            "cost",
+            "kind",
+            "salty"
+          ],
+          "answer": "kind"
+        },
+        {
+          "id": "D03-C01",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/pɑːst/",
+          "wordId": "past",
+          "answer": "past"
+        },
+        {
+          "id": "D03-C02",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 baby 的音标。",
+          "wordId": "baby",
+          "answer": "/ˈbeɪbɪ/"
+        },
+        {
+          "id": "D03-C03",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ˈɪntrəstɪŋ/",
+          "wordId": "interesting",
+          "answer": "interesting"
+        },
+        {
+          "id": "D03-C04",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 safety 的音标。",
+          "wordId": "safety",
+          "answer": "/ˈseɪfti/"
+        },
+        {
+          "id": "D03-C05",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ɡrɑːs/",
+          "wordId": "grass",
+          "answer": "grass"
+        },
+        {
+          "id": "D03-C06",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 which 的音标。",
+          "wordId": "which",
+          "answer": "/wɪtʃ/"
+        },
+        {
+          "id": "D03-C07",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/skɜːt/",
+          "wordId": "skirt",
+          "answer": "skirt"
+        },
+        {
+          "id": "D03-C08",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 nurse 的音标。",
+          "wordId": "nurse",
+          "answer": "/nɜːs/"
+        }
+      ]
+    },
+    {
+      "day": 4,
+      "questions": [
+        {
+          "id": "D04-A01",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "big",
+              "focusPhoneme": "ɡ"
+            },
+            {
+              "wordId": "go",
+              "focusPhoneme": "ɡ"
+            },
+            {
+              "wordId": "meal",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "meal"
+        },
+        {
+          "id": "D04-A02",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "gift",
+              "focusPhoneme": "f"
+            },
+            {
+              "wordId": "fish",
+              "focusPhoneme": "f"
+            },
+            {
+              "wordId": "street",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "street"
+        },
+        {
+          "id": "D04-A03",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "need",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "eleven",
+              "focusPhoneme": "v"
+            },
+            {
+              "wordId": "expensive",
+              "focusPhoneme": "v"
+            }
+          ],
+          "answer": "need"
+        },
+        {
+          "id": "D04-A04",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "mouth",
+              "focusPhoneme": "θ"
+            },
+            {
+              "wordId": "anything",
+              "focusPhoneme": "θ"
+            },
+            {
+              "wordId": "field",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "field"
+        },
+        {
+          "id": "D04-A05",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "without",
+              "focusPhoneme": "ð"
+            },
+            {
+              "wordId": "clothes",
+              "focusPhoneme": "ð"
+            },
+            {
+              "wordId": "weekday",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "weekday"
+        },
+        {
+          "id": "D04-A06",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "feet",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "snow",
+              "focusPhoneme": "s"
+            },
+            {
+              "wordId": "reporter",
+              "focusPhoneme": "s"
+            }
+          ],
+          "answer": "feet"
+        },
+        {
+          "id": "D04-A07",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "sometimes",
+              "focusPhoneme": "z"
+            },
+            {
+              "wordId": "each",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "example",
+              "focusPhoneme": "z"
+            }
+          ],
+          "answer": "each"
+        },
+        {
+          "id": "D04-A08",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "eighteen",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "push",
+              "focusPhoneme": "ʃ"
+            },
+            {
+              "wordId": "short-cut",
+              "focusPhoneme": "ʃ"
+            }
+          ],
+          "answer": "eighteen"
+        },
+        {
+          "id": "D04-B01",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /k/？",
+          "phoneme": "k",
+          "choices": [
+            "swimming-pool",
+            "cap",
+            "invite"
+          ],
+          "answer": "cap"
+        },
+        {
+          "id": "D04-B02",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ɡ/？",
+          "phoneme": "ɡ",
+          "choices": [
+            "module",
+            "goose",
+            "walk"
+          ],
+          "answer": "goose"
+        },
+        {
+          "id": "D04-B03",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /f/？",
+          "phoneme": "f",
+          "choices": [
+            "life",
+            "cat",
+            "lunch"
+          ],
+          "answer": "life"
+        },
+        {
+          "id": "D04-B04",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /v/？",
+          "phoneme": "v",
+          "choices": [
+            "bike",
+            "america",
+            "glove"
+          ],
+          "answer": "glove"
+        },
+        {
+          "id": "D04-B05",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /θ/？",
+          "phoneme": "θ",
+          "choices": [
+            "around",
+            "thank",
+            "two"
+          ],
+          "answer": "thank"
+        },
+        {
+          "id": "D04-B06",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ð/？",
+          "phoneme": "ð",
+          "choices": [
+            "twelve",
+            "when",
+            "another"
+          ],
+          "answer": "another"
+        },
+        {
+          "id": "D04-B07",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /s/？",
+          "phoneme": "s",
+          "choices": [
+            "young",
+            "first",
+            "choose"
+          ],
+          "answer": "first"
+        },
+        {
+          "id": "D04-B08",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /z/？",
+          "phoneme": "z",
+          "choices": [
+            "clever",
+            "place",
+            "visit"
+          ],
+          "answer": "visit"
+        },
+        {
+          "id": "D04-C01",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 milk 的音标。",
+          "wordId": "milk",
+          "answer": "/mɪlk/"
+        },
+        {
+          "id": "D04-C02",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ˌʌndəˈstændɪŋ/",
+          "wordId": "understanding",
+          "answer": "understanding"
+        },
+        {
+          "id": "D04-C03",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 long 的音标。",
+          "wordId": "long",
+          "answer": "/lɒŋ/"
+        },
+        {
+          "id": "D04-C04",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/em/",
+          "wordId": "am",
+          "answer": "am"
+        },
+        {
+          "id": "D04-C05",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 even 的音标。",
+          "wordId": "even",
+          "answer": "/ˈiːvən/"
+        },
+        {
+          "id": "D04-C06",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ˈɪŋɡlɪʃ/",
+          "wordId": "english",
+          "answer": "English"
+        },
+        {
+          "id": "D04-C07",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 cook 的音标。",
+          "wordId": "cook",
+          "answer": "/kʊk/"
+        },
+        {
+          "id": "D04-C08",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ˈstɔːrɪ/",
+          "wordId": "story",
+          "answer": "story"
+        }
+      ]
+    },
+    {
+      "day": 5,
+      "questions": [
+        {
+          "id": "D05-A01",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "jeans",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "chair",
+              "focusPhoneme": "tʃ"
+            },
+            {
+              "wordId": "teach",
+              "focusPhoneme": "tʃ"
+            }
+          ],
+          "answer": "jeans"
+        },
+        {
+          "id": "D05-A02",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "village",
+              "focusPhoneme": "dʒ"
+            },
+            {
+              "wordId": "machine",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "job",
+              "focusPhoneme": "dʒ"
+            }
+          ],
+          "answer": "machine"
+        },
+        {
+          "id": "D05-A03",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "problem",
+              "focusPhoneme": "m"
+            },
+            {
+              "wordId": "leave",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "swim",
+              "focusPhoneme": "m"
+            }
+          ],
+          "answer": "leave"
+        },
+        {
+          "id": "D05-A04",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "ancient",
+              "focusPhoneme": "n"
+            },
+            {
+              "wordId": "winter",
+              "focusPhoneme": "n"
+            },
+            {
+              "wordId": "she",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "she"
+        },
+        {
+          "id": "D05-A05",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "degree",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "drink",
+              "focusPhoneme": "ŋ"
+            },
+            {
+              "wordId": "angry",
+              "focusPhoneme": "ŋ"
+            }
+          ],
+          "answer": "degree"
+        },
+        {
+          "id": "D05-A06",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "help",
+              "focusPhoneme": "h"
+            },
+            {
+              "wordId": "me",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "hometown",
+              "focusPhoneme": "h"
+            }
+          ],
+          "answer": "me"
+        },
+        {
+          "id": "D05-A07",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "finally",
+              "focusPhoneme": "l"
+            },
+            {
+              "wordId": "plan",
+              "focusPhoneme": "l"
+            },
+            {
+              "wordId": "ski",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "ski"
+        },
+        {
+          "id": "D05-A08",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "grandma",
+              "focusPhoneme": "r"
+            },
+            {
+              "wordId": "teacher",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "break",
+              "focusPhoneme": "r"
+            }
+          ],
+          "answer": "teacher"
+        },
+        {
+          "id": "D05-B01",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ʃ/？",
+          "phoneme": "ʃ",
+          "choices": [
+            "pig",
+            "introduction",
+            "stranger"
+          ],
+          "answer": "introduction"
+        },
+        {
+          "id": "D05-B02",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ʒ/？",
+          "phoneme": "ʒ",
+          "choices": [
+            "uniform",
+            "usually",
+            "sofa"
+          ],
+          "answer": "usually"
+        },
+        {
+          "id": "D05-B03",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /tʃ/？",
+          "phoneme": "tʃ",
+          "choices": [
+            "picture",
+            "get",
+            "buy"
+          ],
+          "answer": "picture"
+        },
+        {
+          "id": "D05-B04",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /dʒ/？",
+          "phoneme": "dʒ",
+          "choices": [
+            "weather",
+            "june",
+            "wet"
+          ],
+          "answer": "june"
+        },
+        {
+          "id": "D05-B05",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /m/？",
+          "phoneme": "m",
+          "choices": [
+            "stop",
+            "four",
+            "lunchtime"
+          ],
+          "answer": "lunchtime"
+        },
+        {
+          "id": "D05-B06",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /n/？",
+          "phoneme": "n",
+          "choices": [
+            "forty",
+            "eraser",
+            "count"
+          ],
+          "answer": "count"
+        },
+        {
+          "id": "D05-B07",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ŋ/？",
+          "phoneme": "ŋ",
+          "choices": [
+            "starter",
+            "think",
+            "dad"
+          ],
+          "answer": "think"
+        },
+        {
+          "id": "D05-B08",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /h/？",
+          "phoneme": "h",
+          "choices": [
+            "monkey",
+            "behind",
+            "opposite"
+          ],
+          "answer": "behind"
+        },
+        {
+          "id": "D05-C01",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ˈsuːpəmɑːkɪt/",
+          "wordId": "supermarket",
+          "answer": "supermarket"
+        },
+        {
+          "id": "D05-C02",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 park 的音标。",
+          "wordId": "park",
+          "answer": "/pɑːk/"
+        },
+        {
+          "id": "D05-C03",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/æt/",
+          "wordId": "at",
+          "answer": "at"
+        },
+        {
+          "id": "D05-C04",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 Miss 的音标。",
+          "wordId": "miss",
+          "answer": "/mɪs/"
+        },
+        {
+          "id": "D05-C05",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/zuː/",
+          "wordId": "zoo",
+          "answer": "zoo"
+        },
+        {
+          "id": "D05-C06",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 build 的音标。",
+          "wordId": "build",
+          "answer": "/bɪld/"
+        },
+        {
+          "id": "D05-C07",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ˈfʌnɪ/",
+          "wordId": "funny",
+          "answer": "funny"
+        },
+        {
+          "id": "D05-C08",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 mice 的音标。",
+          "wordId": "mice",
+          "answer": "/maɪs/"
+        }
+      ]
+    },
+    {
+      "day": 6,
+      "questions": [
+        {
+          "id": "D06-A01",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "you",
+              "focusPhoneme": "j"
+            },
+            {
+              "wordId": "tree",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "new",
+              "focusPhoneme": "j"
+            }
+          ],
+          "answer": "tree"
+        },
+        {
+          "id": "D06-A02",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "work",
+              "focusPhoneme": "w"
+            },
+            {
+              "wordId": "policewoman",
+              "focusPhoneme": "w"
+            },
+            {
+              "wordId": "fever",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "fever"
+        },
+        {
+          "id": "D06-A03",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "between",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "pupil",
+              "focusPhoneme": "ɪ"
+            },
+            {
+              "wordId": "deep",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "pupil"
+        },
+        {
+          "id": "D06-A04",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "still",
+              "focusPhoneme": "ɪ"
+            },
+            {
+              "wordId": "tv",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "dessert",
+              "focusPhoneme": "ɪ"
+            }
+          ],
+          "answer": "tv"
+        },
+        {
+          "id": "D06-A05",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "remember",
+              "focusPhoneme": "e"
+            },
+            {
+              "wordId": "cheap",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "friend",
+              "focusPhoneme": "e"
+            }
+          ],
+          "answer": "cheap"
+        },
+        {
+          "id": "D06-A06",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "man",
+              "focusPhoneme": "æ"
+            },
+            {
+              "wordId": "three",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "snack",
+              "focusPhoneme": "æ"
+            }
+          ],
+          "answer": "three"
+        },
+        {
+          "id": "D06-A07",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "reunion",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "march",
+              "focusPhoneme": "ɑː"
+            },
+            {
+              "wordId": "half",
+              "focusPhoneme": "ɑː"
+            }
+          ],
+          "answer": "reunion"
+        },
+        {
+          "id": "D06-A08",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "want",
+              "focusPhoneme": "ɒ"
+            },
+            {
+              "wordId": "crossing",
+              "focusPhoneme": "ɒ"
+            },
+            {
+              "wordId": "please",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "please"
+        },
+        {
+          "id": "D06-B01",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /l/？",
+          "phoneme": "l",
+          "choices": [
+            "less",
+            "but",
+            "bear"
+          ],
+          "answer": "less"
+        },
+        {
+          "id": "D06-B02",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /r/？",
+          "phoneme": "r",
+          "choices": [
+            "hotel",
+            "toothache",
+            "countryside"
+          ],
+          "answer": "countryside"
+        },
+        {
+          "id": "D06-B03",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /j/？",
+          "phoneme": "j",
+          "choices": [
+            "lunar",
+            "yours",
+            "dinner"
+          ],
+          "answer": "yours"
+        },
+        {
+          "id": "D06-B04",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /w/？",
+          "phoneme": "w",
+          "choices": [
+            "worse",
+            "run",
+            "often"
+          ],
+          "answer": "worse"
+        },
+        {
+          "id": "D06-B05",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /iː/？",
+          "phoneme": "iː",
+          "choices": [
+            "these",
+            "bath",
+            "later"
+          ],
+          "answer": "these"
+        },
+        {
+          "id": "D06-B06",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ɪ/？",
+          "phoneme": "ɪ",
+          "choices": [
+            "vegetable",
+            "left",
+            "become"
+          ],
+          "answer": "become"
+        },
+        {
+          "id": "D06-B07",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /e/？",
+          "phoneme": "e",
+          "choices": [
+            "hand",
+            "five",
+            "western"
+          ],
+          "answer": "western"
+        },
+        {
+          "id": "D06-B08",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /æ/？",
+          "phoneme": "æ",
+          "choices": [
+            "wall",
+            "medicine",
+            "stand"
+          ],
+          "answer": "stand"
+        },
+        {
+          "id": "D06-C01",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 land 的音标。",
+          "wordId": "land",
+          "answer": "/lænd/"
+        },
+        {
+          "id": "D06-C02",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/əˈweɪ/",
+          "wordId": "away",
+          "answer": "away"
+        },
+        {
+          "id": "D06-C03",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 hobby 的音标。",
+          "wordId": "hobby",
+          "answer": "/ˈhɒbɪ/"
+        },
+        {
+          "id": "D06-C04",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/peɪnt/",
+          "wordId": "paint",
+          "answer": "paint"
+        },
+        {
+          "id": "D06-C05",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 try 的音标。",
+          "wordId": "try",
+          "answer": "/traɪ/"
+        },
+        {
+          "id": "D06-C06",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/hɪz/",
+          "wordId": "his",
+          "answer": "his"
+        },
+        {
+          "id": "D06-C07",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 computer 的音标。",
+          "wordId": "computer",
+          "answer": "/kəmˈpjuːtə/"
+        },
+        {
+          "id": "D06-C08",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ˈmɑːkɪt/",
+          "wordId": "market",
+          "answer": "market"
+        }
+      ]
+    },
+    {
+      "day": 7,
+      "questions": [
+        {
+          "id": "D07-A01",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "for",
+              "focusPhoneme": "ɔː"
+            },
+            {
+              "wordId": "fourth",
+              "focusPhoneme": "ɔː"
+            },
+            {
+              "wordId": "maybe",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "maybe"
+        },
+        {
+          "id": "D07-A02",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "took",
+              "focusPhoneme": "ʊ"
+            },
+            {
+              "wordId": "should",
+              "focusPhoneme": "ʊ"
+            },
+            {
+              "wordId": "clean",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "clean"
+        },
+        {
+          "id": "D07-A03",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "tool",
+              "focusPhoneme": "uː"
+            },
+            {
+              "wordId": "use",
+              "focusPhoneme": "uː"
+            },
+            {
+              "wordId": "bean",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "bean"
+        },
+        {
+          "id": "D07-A04",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "one",
+              "focusPhoneme": "ʌ"
+            },
+            {
+              "wordId": "feel",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "umbrella",
+              "focusPhoneme": "ʌ"
+            }
+          ],
+          "answer": "feel"
+        },
+        {
+          "id": "D07-A05",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "ice-cream",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "hurt",
+              "focusPhoneme": "ɜː"
+            },
+            {
+              "wordId": "thirty",
+              "focusPhoneme": "ɜː"
+            }
+          ],
+          "answer": "ice-cream"
+        },
+        {
+          "id": "D07-A06",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "sentence",
+              "focusPhoneme": "ə"
+            },
+            {
+              "wordId": "sleep",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "tired",
+              "focusPhoneme": "ə"
+            }
+          ],
+          "answer": "sleep"
+        },
+        {
+          "id": "D07-A07",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "least",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "straight",
+              "focusPhoneme": "eɪ"
+            },
+            {
+              "wordId": "friday",
+              "focusPhoneme": "eɪ"
+            }
+          ],
+          "answer": "least"
+        },
+        {
+          "id": "D07-A08",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "see",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "surprise",
+              "focusPhoneme": "aɪ"
+            },
+            {
+              "wordId": "dry",
+              "focusPhoneme": "aɪ"
+            }
+          ],
+          "answer": "see"
+        },
+        {
+          "id": "D07-B01",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ɑː/？",
+          "phoneme": "ɑː",
+          "choices": [
+            "draw",
+            "now",
+            "card"
+          ],
+          "answer": "card"
+        },
+        {
+          "id": "D07-B02",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ɒ/？",
+          "phoneme": "ɒ",
+          "choices": [
+            "never",
+            "did",
+            "online"
+          ],
+          "answer": "online"
+        },
+        {
+          "id": "D07-B03",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ɔː/？",
+          "phoneme": "ɔː",
+          "choices": [
+            "rope",
+            "tall",
+            "habit"
+          ],
+          "answer": "tall"
+        },
+        {
+          "id": "D07-B04",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ʊ/？",
+          "phoneme": "ʊ",
+          "choices": [
+            "sock",
+            "football",
+            "river"
+          ],
+          "answer": "football"
+        },
+        {
+          "id": "D07-B05",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /uː/？",
+          "phoneme": "uː",
+          "choices": [
+            "lose",
+            "over",
+            "money"
+          ],
+          "answer": "lose"
+        },
+        {
+          "id": "D07-B06",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ʌ/？",
+          "phoneme": "ʌ",
+          "choices": [
+            "few",
+            "many",
+            "cut"
+          ],
+          "answer": "cut"
+        },
+        {
+          "id": "D07-B07",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ɜː/？",
+          "phoneme": "ɜː",
+          "choices": [
+            "birthday",
+            "fun",
+            "bun"
+          ],
+          "answer": "birthday"
+        },
+        {
+          "id": "D07-B08",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ə/？",
+          "phoneme": "ə",
+          "choices": [
+            "your",
+            "understand",
+            "dig"
+          ],
+          "answer": "understand"
+        },
+        {
+          "id": "D07-C01",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/dɑːns/",
+          "wordId": "dance",
+          "answer": "dance"
+        },
+        {
+          "id": "D07-C02",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 science 的音标。",
+          "wordId": "science",
+          "answer": "/ˈsaɪəns/"
+        },
+        {
+          "id": "D07-C03",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/kjuːt/",
+          "wordId": "cute",
+          "answer": "cute"
+        },
+        {
+          "id": "D07-C04",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 can 的音标。",
+          "wordId": "can",
+          "answer": "/kæn/"
+        },
+        {
+          "id": "D07-C05",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/bʌs/",
+          "wordId": "bus",
+          "answer": "bus"
+        },
+        {
+          "id": "D07-C06",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 plane 的音标。",
+          "wordId": "plane",
+          "answer": "/pleɪn/"
+        },
+        {
+          "id": "D07-C07",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/θɪn/",
+          "wordId": "thin",
+          "answer": "thin"
+        },
+        {
+          "id": "D07-C08",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 poor 的音标。",
+          "wordId": "poor",
+          "answer": "/pɔː/"
+        }
+      ]
+    },
+    {
+      "day": 8,
+      "questions": [
+        {
+          "id": "D08-A01",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "toy",
+              "focusPhoneme": "ɔɪ"
+            },
+            {
+              "wordId": "really",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "noisy",
+              "focusPhoneme": "ɔɪ"
+            }
+          ],
+          "answer": "really"
+        },
+        {
+          "id": "D08-A02",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "sweet",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "open",
+              "focusPhoneme": "əʊ"
+            },
+            {
+              "wordId": "telephone",
+              "focusPhoneme": "əʊ"
+            }
+          ],
+          "answer": "sweet"
+        },
+        {
+          "id": "D08-A03",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "round",
+              "focusPhoneme": "aʊ"
+            },
+            {
+              "wordId": "outdoors",
+              "focusPhoneme": "aʊ"
+            },
+            {
+              "wordId": "read",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "read"
+        },
+        {
+          "id": "D08-A04",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "team",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "cheer",
+              "focusPhoneme": "ɪə"
+            },
+            {
+              "wordId": "experience",
+              "focusPhoneme": "ɪə"
+            }
+          ],
+          "answer": "team"
+        },
+        {
+          "id": "D08-A05",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "feeder",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "hair",
+              "focusPhoneme": "eə"
+            },
+            {
+              "wordId": "air",
+              "focusPhoneme": "eə"
+            }
+          ],
+          "answer": "feeder"
+        },
+        {
+          "id": "D08-A06",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "helpful",
+              "focusPhoneme": "p"
+            },
+            {
+              "wordId": "between",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "pick",
+              "focusPhoneme": "p"
+            }
+          ],
+          "answer": "between"
+        },
+        {
+          "id": "D08-A07",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "thirteen",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "bed",
+              "focusPhoneme": "b"
+            },
+            {
+              "wordId": "beautiful",
+              "focusPhoneme": "b"
+            }
+          ],
+          "answer": "thirteen"
+        },
+        {
+          "id": "D08-A08",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "star",
+              "focusPhoneme": "t"
+            },
+            {
+              "wordId": "keep",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "after",
+              "focusPhoneme": "t"
+            }
+          ],
+          "answer": "keep"
+        },
+        {
+          "id": "D08-B01",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /eɪ/？",
+          "phoneme": "eɪ",
+          "choices": [
+            "yes",
+            "play",
+            "local"
+          ],
+          "answer": "play"
+        },
+        {
+          "id": "D08-B02",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /aɪ/？",
+          "phoneme": "aɪ",
+          "choices": [
+            "rice",
+            "hill",
+            "some"
+          ],
+          "answer": "rice"
+        },
+        {
+          "id": "D08-B03",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ɔɪ/？",
+          "phoneme": "ɔɪ",
+          "choices": [
+            "through",
+            "bird",
+            "toilet"
+          ],
+          "answer": "toilet"
+        },
+        {
+          "id": "D08-B04",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /əʊ/？",
+          "phoneme": "əʊ",
+          "choices": [
+            "steak",
+            "tomato",
+            "bag"
+          ],
+          "answer": "tomato"
+        },
+        {
+          "id": "D08-B05",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /aʊ/？",
+          "phoneme": "aʊ",
+          "choices": [
+            "show",
+            "outside",
+            "oh"
+          ],
+          "answer": "outside"
+        },
+        {
+          "id": "D08-B06",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ɪə/？",
+          "phoneme": "ɪə",
+          "choices": [
+            "near",
+            "hope",
+            "dumpling"
+          ],
+          "answer": "near"
+        },
+        {
+          "id": "D08-B07",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /eə/？",
+          "phoneme": "eə",
+          "choices": [
+            "winner",
+            "wear",
+            "class"
+          ],
+          "answer": "wear"
+        },
+        {
+          "id": "D08-B08",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ʊə/？",
+          "phoneme": "ʊə",
+          "choices": [
+            "wash",
+            "during",
+            "more"
+          ],
+          "answer": "during"
+        },
+        {
+          "id": "D08-C01",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 family 的音标。",
+          "wordId": "family",
+          "answer": "/ˈfæməlɪ/"
+        },
+        {
+          "id": "D08-C02",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ˈsɪstə/",
+          "wordId": "sister",
+          "answer": "sister"
+        },
+        {
+          "id": "D08-C03",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 mouse 的音标。",
+          "wordId": "mouse",
+          "answer": "/maʊs/"
+        },
+        {
+          "id": "D08-C04",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/rəʊd/",
+          "wordId": "road",
+          "answer": "road"
+        },
+        {
+          "id": "D08-C05",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 uh 的音标。",
+          "wordId": "uh",
+          "answer": "/ʌh/"
+        },
+        {
+          "id": "D08-C06",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/bɪˈsaɪdz/",
+          "wordId": "besides",
+          "answer": "besides"
+        },
+        {
+          "id": "D08-C07",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 desk 的音标。",
+          "wordId": "desk",
+          "answer": "/desk/"
+        },
+        {
+          "id": "D08-C08",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/fæn/",
+          "wordId": "fan",
+          "answer": "fan"
+        }
+      ]
+    },
+    {
+      "day": 9,
+      "questions": [
+        {
+          "id": "D09-A01",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "hundred",
+              "focusPhoneme": "d"
+            },
+            {
+              "wordId": "leave",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "wide",
+              "focusPhoneme": "d"
+            }
+          ],
+          "answer": "leave"
+        },
+        {
+          "id": "D09-A02",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "eighteen",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "lake",
+              "focusPhoneme": "k"
+            },
+            {
+              "wordId": "because",
+              "focusPhoneme": "k"
+            }
+          ],
+          "answer": "eighteen"
+        },
+        {
+          "id": "D09-A03",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "seem",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "great",
+              "focusPhoneme": "ɡ"
+            },
+            {
+              "wordId": "gate",
+              "focusPhoneme": "ɡ"
+            }
+          ],
+          "answer": "seem"
+        },
+        {
+          "id": "D09-A04",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "find",
+              "focusPhoneme": "f"
+            },
+            {
+              "wordId": "difference",
+              "focusPhoneme": "f"
+            },
+            {
+              "wordId": "bean",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "bean"
+        },
+        {
+          "id": "D09-A05",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "seven",
+              "focusPhoneme": "v"
+            },
+            {
+              "wordId": "me",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "favourite",
+              "focusPhoneme": "v"
+            }
+          ],
+          "answer": "me"
+        },
+        {
+          "id": "D09-A06",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "bathroom",
+              "focusPhoneme": "θ"
+            },
+            {
+              "wordId": "policewoman",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "third",
+              "focusPhoneme": "θ"
+            }
+          ],
+          "answer": "policewoman"
+        },
+        {
+          "id": "D09-A07",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "them",
+              "focusPhoneme": "ð"
+            },
+            {
+              "wordId": "then",
+              "focusPhoneme": "ð"
+            },
+            {
+              "wordId": "people",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "people"
+        },
+        {
+          "id": "D09-A08",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "start",
+              "focusPhoneme": "s"
+            },
+            {
+              "wordId": "restaurant",
+              "focusPhoneme": "s"
+            },
+            {
+              "wordId": "three",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "three"
+        },
+        {
+          "id": "D09-B01",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /p/？",
+          "phoneme": "p",
+          "choices": [
+            "mum",
+            "temperature",
+            "thought"
+          ],
+          "answer": "temperature"
+        },
+        {
+          "id": "D09-B02",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /b/？",
+          "phoneme": "b",
+          "choices": [
+            "hall",
+            "lovely",
+            "body"
+          ],
+          "answer": "body"
+        },
+        {
+          "id": "D09-B03",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /t/？",
+          "phoneme": "t",
+          "choices": [
+            "arrive",
+            "bottle",
+            "ship"
+          ],
+          "answer": "bottle"
+        },
+        {
+          "id": "D09-B04",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /d/？",
+          "phoneme": "d",
+          "choices": [
+            "white",
+            "car",
+            "already"
+          ],
+          "answer": "already"
+        },
+        {
+          "id": "D09-B05",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /k/？",
+          "phoneme": "k",
+          "choices": [
+            "met",
+            "clock",
+            "front"
+          ],
+          "answer": "clock"
+        },
+        {
+          "id": "D09-B06",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ɡ/？",
+          "phoneme": "ɡ",
+          "choices": [
+            "doll",
+            "again",
+            "lantern"
+          ],
+          "answer": "again"
+        },
+        {
+          "id": "D09-B07",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /f/？",
+          "phoneme": "f",
+          "choices": [
+            "under",
+            "chips",
+            "fine"
+          ],
+          "answer": "fine"
+        },
+        {
+          "id": "D09-B08",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /v/？",
+          "phoneme": "v",
+          "choices": [
+            "driver",
+            "how",
+            "do"
+          ],
+          "answer": "driver"
+        },
+        {
+          "id": "D09-C01",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/lɒt/",
+          "wordId": "lot",
+          "answer": "lot"
+        },
+        {
+          "id": "D09-C02",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 rabbit 的音标。",
+          "wordId": "rabbit",
+          "answer": "/ˈræbɪt/"
+        },
+        {
+          "id": "D09-C03",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ˈfɑːmə/",
+          "wordId": "farmer",
+          "answer": "farmer"
+        },
+        {
+          "id": "D09-C04",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 mother 的音标。",
+          "wordId": "mother",
+          "answer": "/ˈmʌðə/"
+        },
+        {
+          "id": "D09-C05",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ˈtaɪdɪ/",
+          "wordId": "tidy",
+          "answer": "tidy"
+        },
+        {
+          "id": "D09-C06",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 hear 的音标。",
+          "wordId": "hear",
+          "answer": "/hɪə/"
+        },
+        {
+          "id": "D09-C07",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/treɪn/",
+          "wordId": "train",
+          "answer": "train"
+        },
+        {
+          "id": "D09-C08",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 else 的音标。",
+          "wordId": "else",
+          "answer": "/els/"
+        }
+      ]
+    },
+    {
+      "day": 10,
+      "questions": [
+        {
+          "id": "D10-A01",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "wednesday",
+              "focusPhoneme": "z"
+            },
+            {
+              "wordId": "those",
+              "focusPhoneme": "z"
+            },
+            {
+              "wordId": "reunion",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "reunion"
+        },
+        {
+          "id": "D10-A02",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "need",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "direction",
+              "focusPhoneme": "ʃ"
+            },
+            {
+              "wordId": "fresh",
+              "focusPhoneme": "ʃ"
+            }
+          ],
+          "answer": "need"
+        },
+        {
+          "id": "D10-A03",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "china",
+              "focusPhoneme": "tʃ"
+            },
+            {
+              "wordId": "meal",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "chess",
+              "focusPhoneme": "tʃ"
+            }
+          ],
+          "answer": "meal"
+        },
+        {
+          "id": "D10-A04",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "jump",
+              "focusPhoneme": "dʒ"
+            },
+            {
+              "wordId": "jacket",
+              "focusPhoneme": "dʒ"
+            },
+            {
+              "wordId": "police-station",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "police-station"
+        },
+        {
+          "id": "D10-A05",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "something",
+              "focusPhoneme": "m"
+            },
+            {
+              "wordId": "cheap",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "simple",
+              "focusPhoneme": "m"
+            }
+          ],
+          "answer": "cheap"
+        },
+        {
+          "id": "D10-A06",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "pencil",
+              "focusPhoneme": "n"
+            },
+            {
+              "wordId": "monday",
+              "focusPhoneme": "n"
+            },
+            {
+              "wordId": "teach",
+              "focusPhoneme": "iː"
+            }
+          ],
+          "answer": "teach"
+        },
+        {
+          "id": "D10-A07",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "along",
+              "focusPhoneme": "ŋ"
+            },
+            {
+              "wordId": "team",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "talking",
+              "focusPhoneme": "ŋ"
+            }
+          ],
+          "answer": "team"
+        },
+        {
+          "id": "D10-A08",
+          "type": "odd_one_out",
+          "prompt": "选出目标音素不同的一项。",
+          "choices": [
+            {
+              "wordId": "has",
+              "focusPhoneme": "h"
+            },
+            {
+              "wordId": "sleep",
+              "focusPhoneme": "iː"
+            },
+            {
+              "wordId": "who",
+              "focusPhoneme": "h"
+            }
+          ],
+          "answer": "sleep"
+        },
+        {
+          "id": "D10-B01",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /θ/？",
+          "phoneme": "θ",
+          "choices": [
+            "throw",
+            "safe",
+            "door"
+          ],
+          "answer": "throw"
+        },
+        {
+          "id": "D10-B02",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ð/？",
+          "phoneme": "ð",
+          "choices": [
+            "than",
+            "yellow",
+            "by"
+          ],
+          "answer": "than"
+        },
+        {
+          "id": "D10-B03",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /s/？",
+          "phoneme": "s",
+          "choices": [
+            "about",
+            "ride",
+            "schoolbag"
+          ],
+          "answer": "schoolbag"
+        },
+        {
+          "id": "D10-B04",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /z/？",
+          "phoneme": "z",
+          "choices": [
+            "cousin",
+            "celebrate",
+            "noodle"
+          ],
+          "answer": "cousin"
+        },
+        {
+          "id": "D10-B05",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ʃ/？",
+          "phoneme": "ʃ",
+          "choices": [
+            "wish",
+            "ok",
+            "sun"
+          ],
+          "answer": "wish"
+        },
+        {
+          "id": "D10-B06",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /ʒ/？",
+          "phoneme": "ʒ",
+          "choices": [
+            "wait",
+            "autumn",
+            "usually"
+          ],
+          "answer": "usually"
+        },
+        {
+          "id": "D10-B07",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /tʃ/？",
+          "phoneme": "tʃ",
+          "choices": [
+            "touch",
+            "lonely",
+            "make"
+          ],
+          "answer": "touch"
+        },
+        {
+          "id": "D10-B08",
+          "type": "phoneme_to_word",
+          "prompt": "哪个单词包含音素 /dʒ/？",
+          "phoneme": "dʒ",
+          "choices": [
+            "subject",
+            "august",
+            "different"
+          ],
+          "answer": "subject"
+        },
+        {
+          "id": "D10-C01",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 classmate 的音标。",
+          "wordId": "classmate",
+          "answer": "/ˈklɑːsmeɪt/"
+        },
+        {
+          "id": "D10-C02",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ten/",
+          "wordId": "ten",
+          "answer": "ten"
+        },
+        {
+          "id": "D10-C03",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 writer 的音标。",
+          "wordId": "writer",
+          "answer": "/ˈraɪtə/"
+        },
+        {
+          "id": "D10-C04",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ˈmɒdl/",
+          "wordId": "model",
+          "answer": "model"
+        },
+        {
+          "id": "D10-C05",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 from 的音标。",
+          "wordId": "from",
+          "answer": "/frəm/"
+        },
+        {
+          "id": "D10-C06",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ɪts/",
+          "wordId": "its",
+          "answer": "its"
+        },
+        {
+          "id": "D10-C07",
+          "type": "fill",
+          "direction": "word_to_ipa",
+          "prompt": "写出 report 的音标。",
+          "wordId": "report",
+          "answer": "/rɪˈpɔːt/"
+        },
+        {
+          "id": "D10-C08",
+          "type": "fill",
+          "direction": "ipa_to_word",
+          "prompt": "根据音标写单词：/ˈhevi/",
+          "wordId": "heavy",
+          "answer": "heavy"
+        }
+      ]
+    }
+  ]
+}

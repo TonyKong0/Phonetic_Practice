@@ -1,0 +1,5 @@
+[
+  {"id": "cat", "word": "cat", "ipa": "/kæt/", "phonemes": ["k", "æ", "t"], "targets": ["æ"], "category": "consonant", "audio": "words/cat.mp3"},
+  {"id": "bag", "word": "bag", "ipa": "/bæg/", "phonemes": ["b", "æ", "g"], "targets": ["æ"], "category": "consonant", "audio": "words/bag.mp3"},
+  {"id": "hat", "word": "hat", "ipa": "/hæt/", "phonemes": ["h", "æ", "t"], "targets": ["æ"], "category": "consonant", "audio": "words/hat.mp3"}
+]
