@@ -3,79 +3,92 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fff7ed">
+  <meta name="theme-color" content="#eff6ff">
   <title>Sound Step · IPA 音标练习</title>
   <link rel="stylesheet" href="/static/app.css">
 </head>
-<body>
+<body data-page="{{ page }}" data-mode="{{ mode|default('') }}" data-day="{{ day|default('') }}">
   <a class="skip-link" href="#main">跳到主要内容</a>
-  <header class="topbar">
-    <button id="brand-home" class="brand" type="button">SOUND <span>STEP</span></button>
-    <div class="account-bar"><span id="profile" hidden></span><button id="logout" class="quiet-button" type="button" hidden>退出</button></div>
+  <header class="topbar{% if page == 'login' %} topbar--simple{% endif %}">
+    <a class="brand" href="{% if page == 'login' %}/{% else %}/home{% endif %}" aria-label="Sound Step 首页">
+      <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M5 10.5 16 4l11 6.5v11L16 28 5 21.5z"/><path d="M11 13.3v5.4M16 10.5v11M21 13.3v5.4"/></svg>
+      <span>Sound Step</span>
+    </a>
+    {% if page not in ('login', 'parent') %}
+    <div id="account-bar" class="account-bar" aria-live="polite"></div>
+    {% elif page == 'parent' %}
+    <a class="text-link" href="/">返回学习者登录</a>
+    {% endif %}
   </header>
 
-  <main id="main" class="shell" tabindex="-1">
-    <section id="entry" class="entry-grid">
-      <div class="entry-copy">
+  <main id="main" class="shell page-{{ page }}" tabindex="-1">
+    {% if page == 'login' %}
+    <section class="login-layout">
+      <div class="login-intro">
         <p class="eyebrow">广州版英语 · 三年级至六年级上册</p>
-        <h1>每天一步，练准每个音。</h1>
-        <div class="scope-row"><span><strong>10</strong> 天</span><span><strong>24</strong> 题/天</span><span><strong>44</strong> 个音素</span></div>
+        <h1>听清声音，走稳每一步。</h1>
+        <p>每天 24 道小练习，慢慢认识 44 个英语音素。</p>
+        <div class="intro-steps" aria-label="学习内容">
+          <span><strong>10</strong> 天课程</span><span><strong>24</strong> 题/天</span><span><strong>905</strong> 个词</span>
+        </div>
       </div>
-      <form id="login-form" class="panel form-panel">
-        <div><p class="eyebrow">学习者账户</p><h2>继续今天的练习</h2></div>
+      <form id="login-form" class="surface form-card">
+        <p class="eyebrow">学习者账户</p>
+        <h2>继续练习</h2>
         <label for="login-name">昵称</label>
-        <input id="login-name" list="accounts" maxlength="16" required autocomplete="username">
+        <input id="login-name" list="accounts" maxlength="16" required autocomplete="username" placeholder="例如：小米">
         <datalist id="accounts"></datalist>
         <label for="login-pin">四位 PIN</label>
-        <input id="login-pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="current-password">
-        <button class="primary wide" type="submit">进入训练</button>
-        <button id="show-create" class="link-button" type="button">新建学习者账户</button>
-        <p id="login-message" class="message" aria-live="polite"></p>
-      </form>
-      <form id="create-form" class="panel form-panel" hidden>
-        <div><p class="eyebrow">账户管理</p><h2>新建学习者</h2></div>
-        <label for="create-name">昵称</label><input id="create-name" maxlength="16" required>
-        <label for="create-pin">学习者 PIN</label><input id="create-pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required>
-        <label for="admin-pin">管理 PIN</label><input id="admin-pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required>
-        <button class="primary wide" type="submit">创建账户</button>
-        <button id="show-login" class="link-button" type="button">返回登录</button>
-        <p id="create-message" class="message" aria-live="polite"></p>
+        <input id="login-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="current-password" placeholder="输入四位数字">
+        <button class="button button-primary button-wide" type="submit">进入学习首页</button>
+        <p id="login-message" class="form-message" aria-live="polite"></p>
+        <a class="parent-link" href="/parent">家长或老师入口</a>
       </form>
     </section>
-
-    <section id="home" hidden>
-      <div class="page-heading"><div><p class="eyebrow">10 天训练计划</p><h1>选择今天的进度</h1></div><p id="plan-summary" class="summary-copy"></p></div>
-      <nav id="day-grid" class="day-grid" aria-label="每日训练"></nav>
-      <section class="day-detail" aria-live="polite">
-        <div><p id="selected-day-label" class="eyebrow"></p><h2 id="selected-day-title"></h2><p id="selected-day-progress" class="summary-copy"></p></div>
-        <div class="type-counts"><span>辨音 <strong>8</strong></span><span>音标选词 <strong>8</strong></span><span>填空 <strong>8</strong></span></div>
-        <button id="start-day" class="primary" type="button">开始本日训练</button>
-      </section>
-      <section id="stats" class="stats" aria-label="学习统计" aria-live="polite"></section>
+    {% elif page == 'home' %}
+    <section class="home-hero" id="home-summary" aria-live="polite"></section>
+    <section class="home-actions" aria-label="学习入口">
+      <a class="action-card action-card--course" href="#course" id="continue-course"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h5"/></svg></span><span><strong>继续课程</strong><small>10 天音标训练</small></span><span class="arrow" aria-hidden="true">›</span></a>
+      <a class="action-card" href="/practice/free"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 4v6m10-6v6M6 17l3 3 9-9"/></svg></span><span><strong>自由训练</strong><small>补充词库随机练</small></span><span class="arrow" aria-hidden="true">›</span></a>
+      <a class="action-card" href="/library"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span><span><strong>音素与词库</strong><small>44 个音素 · 905 个词</small></span><span class="arrow" aria-hidden="true">›</span></a>
     </section>
-
-    <section id="practice" hidden>
-      <div class="practice-top">
-        <button id="leave-round" class="quiet-button" type="button">结束本轮</button>
-        <div class="progress-copy"><span id="round-label"></span><strong id="round-progress"></strong></div>
-      </div>
+    <section class="section-heading" id="course"><div><p class="eyebrow">十天课程</p><h2>选择今天的进度</h2></div><p id="course-summary" class="muted"></p></section>
+    <section id="day-grid" class="day-grid" aria-label="每日训练"></section>
+    <section id="day-detail" class="day-detail surface" aria-live="polite"></section>
+    {% elif page == 'practice' %}
+    <section class="practice-shell" aria-live="polite">
+      <div class="practice-top"><a class="back-link" href="/home">‹ 返回学习首页</a><div id="practice-progress" class="practice-progress"></div></div>
       <div class="progress-track" aria-hidden="true"><span id="progress-fill"></span></div>
-      <article class="question-panel">
-        <p id="question-kind" class="eyebrow"></p>
-        <h1 id="question-prompt" class="prompt"></h1>
-        <button id="audio-prompt" class="audio-prompt" type="button" hidden><span id="audio-label"></span><span aria-hidden="true">▶</span></button>
-        <div id="choices" class="choices"></div>
-        <form id="fill-form" class="fill-form" hidden>
-          <label for="fill-answer">你的答案</label>
-          <div><input id="fill-answer" autocomplete="off" spellcheck="false"><button class="primary" type="submit">提交</button></div>
-        </form>
-        <div id="feedback" class="feedback" role="status" hidden>
-          <strong id="feedback-title"></strong><span id="feedback-answer"></span>
-          <button id="next-question" class="primary" type="button">下一题</button>
-        </div>
-      </article>
+      <article id="question-panel" class="surface question-panel" aria-live="polite"></article>
     </section>
+    {% elif page == 'library' %}
+    <section class="page-heading"><div><p class="eyebrow">学习参考</p><h1>音素与词库</h1><p>听一听、看一看，认识课本里的每个声音和单词。</p></div></section>
+    <div class="tabs" role="tablist" aria-label="学习参考类型"><button class="tab active" role="tab" aria-selected="true" data-library-tab="phonemes">44 个音素</button><button class="tab" role="tab" aria-selected="false" data-library-tab="words">905 个词</button></div>
+    <section id="phoneme-library" class="library-panel" role="tabpanel"></section>
+    <section id="word-library" class="library-panel" role="tabpanel" hidden>
+      <form id="word-filters" class="filter-row"><label class="sr-only" for="word-search">搜索词库</label><input id="word-search" placeholder="搜索单词、音标或中文释义"><select id="word-grade" aria-label="按年级筛选"><option value="">所有年级</option><option value="3">三年级</option><option value="4">四年级</option><option value="5">五年级</option><option value="6">六年级</option></select><select id="word-phoneme" aria-label="按音素筛选"><option value="">所有音素</option></select><button class="button button-secondary" type="submit">查询</button></form>
+      <p id="word-count" class="muted"></p><div id="word-results" class="word-results"></div><nav id="word-pagination" class="pagination" aria-label="词库分页"></nav>
+    </section>
+    {% elif page == 'rewards' %}
+    <section class="page-heading"><div><p class="eyebrow">我的成长</p><h1>把每一步收藏起来</h1><p>答对、坚持和掌握新音素，都会留下成长记录。</p></div></section>
+    <section id="reward-summary" class="reward-summary" aria-live="polite"></section>
+    <section class="section-heading"><div><p class="eyebrow">贴纸册</p><h2>我的贴纸</h2></div><p id="sticker-count" class="muted"></p></section>
+    <section id="sticker-grid" class="sticker-grid" aria-label="已收集贴纸"></section>
+    <section class="section-heading"><div><p class="eyebrow">音素地图</p><h2>掌握程度</h2></div></section><section id="mastery-grid" class="mastery-grid"></section>
+    {% elif page == 'parent' %}
+    <section class="parent-layout"><div><p class="eyebrow">仅家长或老师使用</p><h1>学习者账户管理</h1><p>先验证管理 PIN，再创建新的学习者账户。孩子日常登录只需要自己的昵称和四位 PIN。</p></div><div id="parent-panel" class="surface form-card" aria-live="polite"></div></section>
+    {% endif %}
   </main>
+
+  {% if page not in ('login', 'parent') %}
+  <nav class="bottom-nav" aria-label="主要导航">
+    <a href="/home" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7v9H4zM9 20v-6h6v6"/></svg><span>首页</span></a>
+    <a href="/practice/free" data-nav="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h5M8 16h8"/></svg><span>自由练</span></a>
+    <a href="/library" data-nav="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span>词库</span></a>
+    <a href="/rewards" data-nav="rewards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 15 9l6 .9-4.4 4.3 1 6.1L12 17.4 6.4 20.3l1-6.1L3 9.9 9 9z"/></svg><span>成长</span></a>
+  </nav>
+  {% endif %}
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <script src="/static/app.js"></script>
 </body>
 </html>
