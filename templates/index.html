@@ -76,7 +76,8 @@
     <section id="sticker-grid" class="sticker-grid" aria-label="已收集贴纸"></section>
     <section class="section-heading"><div><p class="eyebrow">音素地图</p><h2>掌握程度</h2></div></section><section id="mastery-grid" class="mastery-grid"></section>
     {% elif page == 'parent' %}
-    <section class="parent-layout"><div><p class="eyebrow">仅家长或老师使用</p><h1>学习者账户管理</h1><p>先验证管理 PIN，再创建新的学习者账户。孩子日常登录只需要自己的昵称和四位 PIN。</p></div><div id="parent-panel" class="surface form-card" aria-live="polite"></div></section>
+    <section class="page-heading parent-heading"><div><p class="eyebrow">仅家长或老师使用</p><h1>家长/老师管理中心</h1><p>查看学习进度、管理学习者账户，并集中处理本机保存的反馈。</p></div></section>
+    <section id="parent-panel" aria-live="polite"></section>
     {% endif %}
   </main>
 
@@ -88,7 +89,26 @@
     <a href="/rewards" data-nav="rewards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 15 9l6 .9-4.4 4.3 1 6.1L12 17.4 6.4 20.3l1-6.1L3 9.9 9 9z"/></svg><span>成长</span></a>
   </nav>
   {% endif %}
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-relevant="additions"></div>
+  {% if page != 'parent' %}
+  <button id="feedback-open" class="feedback-launch" type="button" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v11H9l-4 4V4zm3 4h6m-6 3h4"/></svg><span>反馈</span>
+  </button>
+  <dialog id="feedback-dialog" class="feedback-dialog" aria-labelledby="feedback-title">
+    <form id="feedback-form" method="dialog">
+      <div class="dialog-heading"><div><p class="eyebrow">帮助我们完善 Sound Step</p><h2 id="feedback-title">提交反馈</h2></div><button class="icon-button" type="button" data-feedback-close aria-label="关闭反馈窗口">×</button></div>
+      <p class="muted">反馈仅保存在此电脑，开发者会在管理中心查看。也可联系 <a href="mailto:1206029072@qq.com">1206029072@qq.com</a>。</p>
+      <label for="feedback-category">反馈类别</label>
+      <select id="feedback-category" required><option value="">请选择</option><option>使用体验</option><option>内容问题</option><option>技术故障</option><option>其他</option></select>
+      <label for="feedback-description">问题或建议</label>
+      <textarea id="feedback-description" required minlength="10" maxlength="2000" rows="5" placeholder="请描述你看到的情况、期望的结果或改进建议。"></textarea>
+      <label for="feedback-contact">联系方式 <span class="muted">（可选）</span></label>
+      <input id="feedback-contact" maxlength="160" autocomplete="email" placeholder="邮箱、微信或其他方便回复的方式">
+      <div class="dialog-actions"><button class="button button-secondary" type="button" data-feedback-close>取消</button><button class="button button-primary" type="submit">提交反馈</button></div>
+      <p class="form-message" aria-live="polite"></p>
+    </form>
+  </dialog>
+  {% endif %}
   <script src="/static/app.js"></script>
 </body>
 </html>

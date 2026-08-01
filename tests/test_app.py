@@ -39,6 +39,63 @@ class TutorApiTest(unittest.TestCase):
         self.create_and_login()
         self.assertTrue(self.client.get("/api/admin/status").json["verified"] is False)
 
+    def test_admin_overview_and_account_detail_require_parent_session(self):
+        self.create_and_login()
+        question = self.client.get("/api/days/1/questions/0").json
+        self.assertEqual(self.client.post("/api/answers", json={"questionId": question["id"], "answer": "hat"}).status_code, 200)
+        self.assertEqual(self.client.get("/api/admin/overview").status_code, 403)
+        self.client.post("/api/admin/session", json={"pin": "9999"})
+        overview = self.client.get("/api/admin/overview")
+        self.assertEqual(overview.status_code, 200)
+        learner = overview.json["learners"][0]
+        self.assertEqual(learner["nickname"], "Mia")
+        self.assertEqual(learner["totalAnswers"], 1)
+        self.assertEqual(learner["accuracy"], 100)
+        self.assertEqual(learner["completedDays"], 0)
+        self.assertIsNotNone(learner["lastPracticeAt"])
+        detail = self.client.get(f"/api/admin/accounts/{learner['id']}")
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.json["stats"]["nickname"], "Mia")
+        self.assertEqual(len(detail.json["recentAttempts"]), 1)
+
+    def test_parent_can_reset_pin_and_delete_account_records(self):
+        self.client.post("/api/admin/session", json={"pin": "9999"})
+        account = self.client.post("/api/admin/accounts", json={"nickname": "Mia", "pin": "1234"}).json
+        reset = self.client.put(f"/api/admin/accounts/{account['id']}/pin", json={"pin": "5678"})
+        self.assertEqual(reset.status_code, 200)
+        self.assertEqual(self.client.post("/api/login", json={"nickname": "Mia", "pin": "1234"}).status_code, 401)
+        self.assertEqual(self.client.post("/api/login", json={"nickname": "Mia", "pin": "5678"}).status_code, 200)
+        self.client.post("/api/admin/session", json={"pin": "9999"})
+        self.assertEqual(self.client.delete(f"/api/admin/accounts/{account['id']}").status_code, 204)
+        self.assertEqual(self.client.get(f"/api/admin/accounts/{account['id']}").status_code, 404)
+        self.assertEqual(self.client.post("/api/login", json={"nickname": "Mia", "pin": "5678"}).status_code, 401)
+
+    def test_feedback_is_anonymous_and_managed_by_parent_session(self):
+        invalid = self.client.post("/api/feedback", json={"category": "技术故障", "description": "太短"})
+        self.assertEqual(invalid.status_code, 400)
+        created = self.client.post("/api/feedback", json={
+            "category": "技术故障", "description": "自由练页面在网络较慢时没有加载提示。", "contact": "parent@example.test",
+            "page": "/practice/free", "appVersion": "local",
+        })
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(self.client.get("/api/admin/feedback").status_code, 403)
+        self.client.post("/api/admin/session", json={"pin": "9999"})
+        feedback = self.client.get("/api/admin/feedback").json["items"]
+        self.assertEqual(feedback[0]["category"], "技术故障")
+        self.assertEqual(feedback[0]["status"], "open")
+        self.assertEqual(self.client.patch(f"/api/admin/feedback/{created.json['id']}", json={"status": "resolved"}).status_code, 200)
+        resolved = self.client.get("/api/admin/feedback?status=resolved").json["items"]
+        self.assertEqual(len(resolved), 1)
+        export = self.client.get("/api/admin/feedback.csv")
+        self.assertEqual(export.status_code, 200)
+        self.assertIn("自由练页面", export.data.decode("utf-8-sig"))
+
+    def test_login_and_parent_pages_include_feedback_and_management_entry_points(self):
+        login = self.client.get("/")
+        self.assertIn("feedback-dialog", login.get_data(as_text=True))
+        parent = self.client.get("/parent")
+        self.assertIn("家长/老师管理中心", parent.get_data(as_text=True))
+
     def test_learner_can_enter_own_account_with_valid_pin(self):
         self.create_and_login()
         response = self.client.get("/api/me")

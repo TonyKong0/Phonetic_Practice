@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+repo_root=$(git rev-parse --show-toplevel)
+cd "$repo_root"
+
+echo "[pre-commit] Python compile check"
+PYTHONPYCACHEPREFIX=/tmp/phonics-pycache .venv/bin/python -m py_compile app.py scripts/generate_audio.py
+
+echo "[pre-commit] JavaScript syntax check"
+node --check static/app.js
+
+echo "[pre-commit] Application tests"
+PYTHONPYCACHEPREFIX=/tmp/phonics-pycache .venv/bin/python -m unittest tests.test_app

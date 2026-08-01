@@ -1,4 +1,6 @@
 import hashlib
+import csv
+import io
 import json
 import os
 import random
@@ -9,7 +11,7 @@ from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
-from flask import Flask, jsonify, redirect, render_template, request, send_from_directory, session
+from flask import Flask, Response, jsonify, redirect, render_template, request, send_from_directory, session
 
 
 ROOT = Path(__file__).parent
@@ -32,6 +34,7 @@ STICKERS = [
     ("sound-30", "声音地图", "掌握 30 个音素", "mastery", 30),
     ("sound-44", "全音收藏", "掌握全部 44 个音素", "mastery", 44),
 ]
+FEEDBACK_CATEGORIES = {"使用体验", "内容问题", "技术故障", "其他"}
 
 
 def create_app(test_config=None):
@@ -81,6 +84,17 @@ def create_app(test_config=None):
                     account_id INTEGER NOT NULL, sticker_id TEXT NOT NULL,
                     unlocked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     PRIMARY KEY(account_id, sticker_id), FOREIGN KEY(account_id) REFERENCES accounts(id)
+                );
+                CREATE TABLE IF NOT EXISTS feedback (
+                    id INTEGER PRIMARY KEY,
+                    category TEXT NOT NULL,
+                    description TEXT NOT NULL,
+                    contact TEXT NOT NULL DEFAULT '',
+                    page TEXT NOT NULL DEFAULT '',
+                    app_version TEXT NOT NULL DEFAULT '',
+                    status TEXT NOT NULL DEFAULT 'open',
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    resolved_at TEXT
                 );
             """)
             columns = table_columns(connection, "attempts")
@@ -313,6 +327,28 @@ def create_app(test_config=None):
                 "masteredPhonemes": mastery["mastered"], "weakPhonemes": mastery["weak"], "mastery": mastery["detail"],
                 "completedDays": completed_days(user_id)}
 
+    def admin_account_summary(account):
+        user_id = account["id"]
+        stats = stats_for(user_id)
+        with db() as connection:
+            last_attempt = connection.execute(
+                "SELECT MAX(created_at) FROM attempts WHERE account_id = ?", (user_id,)
+            ).fetchone()[0]
+        return {
+            "id": user_id, "nickname": account["nickname"], "createdAt": account["created_at"],
+            "lastPracticeAt": last_attempt, "xp": stats["xp"], "level": stats["level"], "title": stats["title"],
+            "totalAnswers": stats["totalAnswers"], "accuracy": stats["accuracy"],
+            "completedDays": stats["completedDays"], "courseDays": len(daily_sets()["days"]),
+            "masteredCount": len(stats["masteredPhonemes"]), "weakPhonemes": stats["weakPhonemes"],
+        }
+
+    def feedback_payload(row):
+        return {
+            "id": row["id"], "category": row["category"], "description": row["description"],
+            "contact": row["contact"], "page": row["page"], "appVersion": row["app_version"],
+            "status": row["status"], "createdAt": row["created_at"], "resolvedAt": row["resolved_at"],
+        }
+
     def account_page(page, **context):
         if not account_id():
             return redirect("/")
@@ -384,6 +420,145 @@ def create_app(test_config=None):
             except sqlite3.IntegrityError:
                 return jsonify(error="该昵称已存在。"), 409
         return jsonify(id=cursor.lastrowid, nickname=nickname), 201
+
+    @app.get("/api/admin/overview")
+    def admin_overview():
+        _, error = require_parent()
+        if error:
+            return error
+        with db() as connection:
+            accounts = connection.execute(
+                "SELECT id, nickname, created_at FROM accounts ORDER BY created_at"
+            ).fetchall()
+            feedback_counts = dict(connection.execute(
+                "SELECT status, COUNT(*) FROM feedback GROUP BY status"
+            ).fetchall())
+        return jsonify(
+            learners=[admin_account_summary(account) for account in accounts],
+            feedback={"open": feedback_counts.get("open", 0), "resolved": feedback_counts.get("resolved", 0)},
+        )
+
+    @app.get("/api/admin/accounts/<int:user_id>")
+    def admin_account_detail(user_id):
+        _, error = require_parent()
+        if error:
+            return error
+        with db() as connection:
+            account = connection.execute(
+                "SELECT id, nickname, created_at FROM accounts WHERE id = ?", (user_id,)
+            ).fetchone()
+            recent = connection.execute(
+                """SELECT target_phoneme, question_type, is_correct, training_mode, created_at
+                   FROM attempts WHERE account_id = ? ORDER BY id DESC LIMIT 8""", (user_id,)
+            ).fetchall()
+        if not account:
+            return jsonify(error="没有找到该学习者。"), 404
+        return jsonify(
+            learner=admin_account_summary(account),
+            stats=stats_for(user_id),
+            recentAttempts=[dict(row) for row in recent],
+        )
+
+    @app.put("/api/admin/accounts/<int:user_id>/pin")
+    def reset_account_pin(user_id):
+        _, error = require_parent()
+        if error:
+            return error
+        pin = (request.get_json(silent=True) or {}).get("pin")
+        if not valid_pin(pin):
+            return jsonify(error="请输入四位数字的新 PIN。"), 400
+        with db() as connection:
+            cursor = connection.execute("UPDATE accounts SET pin_hash = ? WHERE id = ?", (pin_hash(pin), user_id))
+        if not cursor.rowcount:
+            return jsonify(error="没有找到该学习者。"), 404
+        return jsonify(updated=True)
+
+    @app.delete("/api/admin/accounts/<int:user_id>")
+    def delete_account(user_id):
+        _, error = require_parent()
+        if error:
+            return error
+        with db() as connection:
+            exists = connection.execute("SELECT 1 FROM accounts WHERE id = ?", (user_id,)).fetchone()
+            if not exists:
+                return jsonify(error="没有找到该学习者。"), 404
+            connection.execute("DELETE FROM attempts WHERE account_id = ?", (user_id,))
+            connection.execute("DELETE FROM xp_awards WHERE account_id = ?", (user_id,))
+            connection.execute("DELETE FROM account_stickers WHERE account_id = ?", (user_id,))
+            connection.execute("DELETE FROM accounts WHERE id = ?", (user_id,))
+        if session.get("account_id") == user_id:
+            session.pop("account_id", None)
+        return "", 204
+
+    @app.post("/api/feedback")
+    def create_feedback():
+        data = request.get_json(silent=True) or {}
+        category = (data.get("category") or "").strip()
+        description = (data.get("description") or "").strip()
+        contact = (data.get("contact") or "").strip()
+        page = (data.get("page") or "").strip()[:80]
+        app_version = (data.get("appVersion") or "").strip()[:40]
+        if category not in FEEDBACK_CATEGORIES:
+            return jsonify(error="请选择反馈类别。"), 400
+        if not 10 <= len(description) <= 2000:
+            return jsonify(error="请填写 10 至 2000 个字符的反馈描述。"), 400
+        if len(contact) > 160:
+            return jsonify(error="联系方式不能超过 160 个字符。"), 400
+        with db() as connection:
+            cursor = connection.execute(
+                "INSERT INTO feedback(category, description, contact, page, app_version) VALUES (?, ?, ?, ?, ?)",
+                (category, description, contact, page, app_version),
+            )
+        return jsonify(id=cursor.lastrowid), 201
+
+    @app.get("/api/admin/feedback")
+    def admin_feedback():
+        _, error = require_parent()
+        if error:
+            return error
+        status = request.args.get("status", "open")
+        if status not in {"open", "resolved", "all"}:
+            return jsonify(error="无效的反馈筛选条件。"), 400
+        query, arguments = "SELECT * FROM feedback", ()
+        if status != "all":
+            query += " WHERE status = ?"
+            arguments = (status,)
+        with db() as connection:
+            rows = connection.execute(query + " ORDER BY id DESC", arguments).fetchall()
+        return jsonify(items=[feedback_payload(row) for row in rows])
+
+    @app.patch("/api/admin/feedback/<int:feedback_id>")
+    def update_feedback(feedback_id):
+        _, error = require_parent()
+        if error:
+            return error
+        status = (request.get_json(silent=True) or {}).get("status")
+        if status not in {"open", "resolved"}:
+            return jsonify(error="反馈状态只能是未处理或已处理。"), 400
+        with db() as connection:
+            cursor = connection.execute(
+                "UPDATE feedback SET status = ?, resolved_at = CASE WHEN ? = 'resolved' THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id = ?",
+                (status, status, feedback_id),
+            )
+        if not cursor.rowcount:
+            return jsonify(error="没有找到该反馈。"), 404
+        return jsonify(updated=True)
+
+    @app.get("/api/admin/feedback.csv")
+    def export_feedback():
+        _, error = require_parent()
+        if error:
+            return error
+        with db() as connection:
+            rows = connection.execute("SELECT * FROM feedback ORDER BY id DESC").fetchall()
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow(["ID", "类别", "描述", "联系方式", "提交页面", "应用版本", "状态", "提交时间", "处理时间"])
+        for row in rows:
+            item = feedback_payload(row)
+            writer.writerow([item["id"], item["category"], item["description"], item["contact"], item["page"], item["appVersion"], item["status"], item["createdAt"], item["resolvedAt"] or ""])
+        return Response("\ufeff" + output.getvalue(), mimetype="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": "attachment; filename=sound-step-feedback.csv"})
 
     @app.post("/api/login")
     def login():
