@@ -215,8 +215,8 @@ async function initPractice() {
     const kind = question.type === "odd_one_out" ? "辨音题 · 三选一" : question.type === "phoneme_to_word" ? "音标选词 · 三选一" : question.direction === "ipa_to_word" ? "看音标写单词" : "看单词写音标";
     panel.append(create("p", "eyebrow", kind), create("h1", "question-prompt", question.prompt));
     if (question.type === "phoneme_to_word") {
-      const audio = audioButton(question.phonemeAudioUrl, `/${question.phoneme}/`, question.isExemplar ? `听示例：${question.exemplarWord}` : "听音素");
-      panel.append(audio, create("p", "audio-note", question.isExemplar ? `示例发音：${question.exemplarWord}` : ""));
+      const audio = audioButton(question.phonemeAudioUrl, `/${question.phoneme}/`, question.phonemeAudioLabel || "播放发音");
+      panel.append(audio, create("p", "audio-note", question.phonemeAudioNote || ""));
     } else if (question.type === "odd_one_out") {
       const replay = create("button", "audio-button", "听三段单词");
       replay.type = "button"; replay.innerHTML = `${icon("m8 5v14l11-7z")}<span>听三段单词</span>`;
@@ -235,7 +235,6 @@ async function initPractice() {
       button.type = "button";
       const label = create("strong", "", choice.label);
       button.append(label);
-      if (question.type === "odd_one_out") button.append(create("span", "phoneme-label", `/${choice.focusPhoneme}/`));
       button.addEventListener("click", () => submit(choice.id, button));
       row.append(button, audioButton(choice.audioUrl, choice.label)); choices.append(row);
     });
@@ -243,15 +242,62 @@ async function initPractice() {
   };
   const renderFill = (panel, question) => {
     const form = create("form", "fill-form");
-    const label = create("label", "", question.direction === "ipa_to_word" ? "写出你听懂的单词" : "写出完整 IPA 音标");
+    const isIpaAnswer = question.direction === "word_to_ipa";
+    const label = create("label", "", isIpaAnswer ? "写出完整 IPA 音标" : "写出你听懂的单词");
     label.htmlFor = "fill-answer";
     const line = create("div", "fill-line");
     const input = create("input"); input.id = "fill-answer"; input.autocomplete = "off"; input.spellcheck = false; input.required = true;
-    input.placeholder = question.direction === "ipa_to_word" ? "例如：cat" : "例如：/kæt/";
+    input.placeholder = isIpaAnswer ? "例如：/kæt/" : "例如：cat";
     const button = create("button", "button button-primary", "提交答案"); button.type = "submit";
+    let initialFocus = input;
     line.append(input, button); form.append(label, line);
+    if (isIpaAnswer) {
+      const modes = create("div", "ipa-entry-modes"); modes.setAttribute("role", "group"); modes.setAttribute("aria-label", "音标输入方式");
+      const manual = create("button", "ipa-entry-mode", "键盘输入"); manual.type = "button";
+      const picker = create("button", "ipa-entry-mode active", "点选音素"); picker.type = "button";
+      modes.append(manual, picker);
+      const helper = create("p", "ipa-entry-helper", "点按音素组成完整 IPA；答案会自动补上斜杠。");
+      const pickerPanel = create("section", "ipa-picker"); pickerPanel.setAttribute("aria-label", "IPA 音素面板");
+      const groups = [["元音", ["iː", "ɪ", "e", "æ", "ʌ", "ɒ", "uː", "ʊ", "ɑː", "ɔː", "ɜː", "ə", "eɪ", "aɪ", "ɔɪ", "aʊ", "əʊ", "ɪə", "eə", "ʊə"]], ["辅音", ["b", "d", "dʒ", "f", "h", "j", "k", "l", "m", "n", "p", "r", "s", "t", "tʃ", "v", "w", "z", "ð", "ŋ", "ɡ", "ʃ", "ʒ", "θ"]], ["符号", ["ˈ", "ˌ"]]];
+      const coreAnswer = () => input.value.trim().replace(/^[/\[]+/, "").replace(/[/\]]+$/, "");
+      const setAnswer = (value) => { input.value = value ? `/${value}/` : ""; };
+      const setMode = (mode) => {
+        const usePicker = mode === "picker";
+        picker.classList.toggle("active", usePicker); manual.classList.toggle("active", !usePicker);
+        picker.setAttribute("aria-pressed", String(usePicker)); manual.setAttribute("aria-pressed", String(!usePicker));
+        pickerPanel.hidden = !usePicker; helper.hidden = !usePicker;
+        input.readOnly = usePicker; input.setAttribute("aria-readonly", String(usePicker));
+        input.placeholder = usePicker ? "/点选下方音素/" : "例如：/kæt/";
+        if (!usePicker) setTimeout(() => input.focus(), 0);
+      };
+      groups.forEach(([title, sounds]) => {
+        const group = create("section", "ipa-picker-group"); group.append(create("h3", "", title));
+        const keys = create("div", "ipa-key-grid");
+        sounds.forEach((sound) => {
+          const key = create("button", "ipa-key", `/${sound}/`); key.type = "button";
+          key.setAttribute("aria-label", `添加音素 /${sound}/`);
+          key.addEventListener("click", () => { setAnswer(coreAnswer() + sound); input.focus(); });
+          keys.append(key);
+        });
+        group.append(keys); pickerPanel.append(group);
+      });
+      const actions = create("div", "ipa-picker-actions");
+      const remove = create("button", "button button-secondary", "删除末尾"); remove.type = "button";
+      const clear = create("button", "button button-secondary", "清空"); clear.type = "button";
+      remove.addEventListener("click", () => {
+        const value = coreAnswer(); const tokens = groups.flatMap(([, sounds]) => sounds).sort((left, right) => right.length - left.length);
+        const token = tokens.find((item) => value.endsWith(item));
+        setAnswer(token ? value.slice(0, -token.length) : value.slice(0, -1)); input.focus();
+      });
+      clear.addEventListener("click", () => { setAnswer(""); input.focus(); });
+      actions.append(remove, clear); pickerPanel.append(actions);
+      manual.addEventListener("click", () => setMode("manual")); picker.addEventListener("click", () => setMode("picker"));
+      form.insertBefore(modes, line); form.insertBefore(helper, line); form.insertBefore(pickerPanel, line);
+      setMode("picker");
+      initialFocus = picker;
+    }
     form.addEventListener("submit", (event) => { event.preventDefault(); submit(input.value, null); });
-    panel.append(form); setTimeout(() => input.focus(), 0);
+    panel.append(form); setTimeout(() => initialFocus.focus(), 0);
   };
   const autoPlay = (question) => {
     if (question.type === "phoneme_to_word") playAudio(question.phonemeAudioUrl).catch(() => {});
@@ -282,6 +328,14 @@ async function initPractice() {
     const feedback = create("section", `feedback ${result.correct ? "feedback-correct" : "feedback-wrong"}`);
     const title = result.correct ? "答对了，听得很认真！" : "这次先记住正确答案。";
     feedback.innerHTML = `${icon(result.correct ? "m5 12 4 4 10-10" : "m8 8 8 8m0-8-8 8")}<div><strong>${title}</strong><span>${result.correct ? (result.xpAwarded ? `+${result.xpAwarded} XP` : "这题已经拿过经验啦") : `正确答案：${result.correctAnswer}`}</span></div>`;
+    if (result.choiceExplanations?.length) {
+      const explanation = create("div", "choice-explanation");
+      explanation.append(create("strong", "", "这三项的考查音素"));
+      const items = create("div", "choice-explanation-items");
+      result.choiceExplanations.forEach((item) => items.append(create("span", "", `${item.label} /${item.phoneme}/`)));
+      explanation.append(items);
+      feedback.append(explanation);
+    }
     const next = create("button", "button button-primary", state.index + 1 === state.total ? "完成本轮" : "下一题");
     next.type = "button"; next.addEventListener("click", () => { state.index += 1; load(); }); feedback.append(next);
     panel.append(feedback); next.focus();
@@ -311,7 +365,7 @@ async function initLibrary() {
       const grid = create("div", "phoneme-grid");
       phonemes.filter((item) => item.kind === kind).forEach((item) => {
         const card = create("article", `phoneme-card ${item.status === "已掌握" ? "mastered" : ""}`);
-        card.append(create("strong", "", `/${item.phoneme}/`), create("span", "", item.status), create("small", "", `${item.example} ${item.exampleIpa}`), audioButton(item.audioUrl, `/${item.phoneme}/`, "听示例"));
+        card.append(create("strong", "", `/${item.phoneme}/`), create("span", "", item.status), create("small", "", `${item.example} ${item.exampleIpa}`), create("small", "phoneme-audio-note", item.audioNote), audioButton(item.audioUrl, `/${item.phoneme}/`, item.audioLabel));
         grid.append(card);
       }); section.append(grid); container.append(section);
     });
@@ -330,6 +384,27 @@ async function initLibrary() {
     nav.append(previous, create("span", "", `第 ${data.page} / ${data.pages} 页`), next);
   };
   renderPhonemes(); renderWords();
+  const attributionDialog = $("#audio-attributions-dialog");
+  $("#audio-attributions-open").addEventListener("click", async () => {
+    const content = $("#audio-attributions-content");
+    content.replaceChildren(create("p", "muted", "正在读取音频来源…"));
+    attributionDialog.showModal();
+    try {
+      const data = await request("/api/library/audio-attributions");
+      const isolated = data.items.filter((item) => item.type === "isolated");
+      content.replaceChildren();
+      content.append(create("p", "muted", isolated.length ? "独立音素录音会在这里列出作者、来源与许可。" : "当前全部为本机生成的示例词发音，尚未接入已核验的独立音素录音。"));
+      const list = create("ul", "audio-attribution-list");
+      data.items.forEach((item) => {
+        const line = create("li");
+        line.append(create("strong", "", `/${item.phoneme}/`), document.createTextNode(` · ${item.attribution}`));
+        if (item.sourceUrl) { const link = create("a", "text-link", "来源"); link.href = item.sourceUrl; link.target = "_blank"; link.rel = "noreferrer"; line.append(document.createTextNode(" · "), link); }
+        list.append(line);
+      });
+      content.append(list);
+    } catch (error) { content.replaceChildren(create("p", "form-message", error.message)); }
+  });
+  attributionDialog.querySelector("[data-audio-attributions-close]").addEventListener("click", () => attributionDialog.close());
   $("#word-filters").addEventListener("submit", (event) => { event.preventDefault(); renderWords(1); });
   document.querySelectorAll("[data-library-tab]").forEach((tab) => tab.addEventListener("click", () => {
     document.querySelectorAll("[data-library-tab]").forEach((item) => { item.classList.toggle("active", item === tab); item.setAttribute("aria-selected", item === tab ? "true" : "false"); });

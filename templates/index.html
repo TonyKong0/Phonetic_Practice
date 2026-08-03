@@ -62,13 +62,16 @@
       <article id="question-panel" class="surface question-panel" aria-live="polite"></article>
     </section>
     {% elif page == 'library' %}
-    <section class="page-heading"><div><p class="eyebrow">学习参考</p><h1>音素与词库</h1><p>听一听、看一看，认识课本里的每个声音和单词。</p></div></section>
+    <section class="page-heading"><div><p class="eyebrow">学习参考</p><h1>音素与词库</h1><p>听一听、看一看，认识课本里的每个声音和单词。</p><button id="audio-attributions-open" class="text-button" type="button">音频来源与许可</button></div></section>
     <div class="tabs" role="tablist" aria-label="学习参考类型"><button class="tab active" role="tab" aria-selected="true" data-library-tab="phonemes">44 个音素</button><button class="tab" role="tab" aria-selected="false" data-library-tab="words">905 个词</button></div>
     <section id="phoneme-library" class="library-panel" role="tabpanel"></section>
     <section id="word-library" class="library-panel" role="tabpanel" hidden>
       <form id="word-filters" class="filter-row"><label class="sr-only" for="word-search">搜索词库</label><input id="word-search" placeholder="搜索单词、音标或中文释义"><select id="word-grade" aria-label="按年级筛选"><option value="">所有年级</option><option value="3">三年级</option><option value="4">四年级</option><option value="5">五年级</option><option value="6">六年级</option></select><select id="word-phoneme" aria-label="按音素筛选"><option value="">所有音素</option></select><button class="button button-secondary" type="submit">查询</button></form>
       <p id="word-count" class="muted"></p><div id="word-results" class="word-results"></div><nav id="word-pagination" class="pagination" aria-label="词库分页"></nav>
     </section>
+    <dialog id="audio-attributions-dialog" class="feedback-dialog" aria-labelledby="audio-attributions-title">
+      <section class="audio-attributions-dialog"><div class="dialog-heading"><div><p class="eyebrow">本地音频</p><h2 id="audio-attributions-title">音频来源与许可</h2></div><button class="icon-button" type="button" data-audio-attributions-close aria-label="关闭音频来源窗口">×</button></div><div id="audio-attributions-content"></div></section>
+    </dialog>
     {% elif page == 'rewards' %}
     <section class="page-heading"><div><p class="eyebrow">我的成长</p><h1>把每一步收藏起来</h1><p>答对、坚持和掌握新音素，都会留下成长记录。</p></div></section>
     <section id="reward-summary" class="reward-summary" aria-live="polite"></section>

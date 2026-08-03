@@ -45,6 +45,7 @@ def create_app(test_config=None):
         WORDS_FILE=str(ROOT / "data" / "words.json"),
         DAILY_SETS_FILE=str(ROOT / "data" / "daily_sets.json"),
         PHONEME_EXAMPLES_FILE=str(ROOT / "data" / "phoneme_examples.json"),
+        PHONEME_AUDIO_SOURCES_FILE=str(ROOT / "data" / "phoneme_audio_sources.json"),
         AUDIO_FOLDER=str(ROOT / "static" / "audio"),
         ADMIN_PIN=os.environ.get("PHONICS_ADMIN_PIN", "2468"),
     )
@@ -124,6 +125,10 @@ def create_app(test_config=None):
         with open(app.config["PHONEME_EXAMPLES_FILE"], encoding="utf-8") as file:
             return json.load(file)
 
+    def phoneme_audio_sources():
+        with open(app.config["PHONEME_AUDIO_SOURCES_FILE"], encoding="utf-8") as file:
+            return json.load(file)
+
     def level_for(xp):
         index = max(index for index, (threshold, _) in enumerate(LEVELS) if xp >= threshold)
         threshold, title = LEVELS[index]
@@ -175,12 +180,26 @@ def create_app(test_config=None):
                         used.add(choice)
         return {word["id"] for word in words()} - used
 
-    def remember_question(payload, answer, word_id, target, question_type, training_mode, award_key, fill=False):
+    def phoneme_audio(sound):
+        entry = phoneme_audio_sources()["phonemes"].get(sound, {})
+        example = entry.get("exampleWord") or phoneme_example(sound)
+        is_isolated = entry.get("type") == "isolated"
+        return {
+            "audioUrl": audio_url(entry.get("asset")),
+            "audioType": entry.get("type", "exemplar"),
+            "audioLabel": "独立音素发音" if is_isolated else f"示例词 {example} 的发音",
+            "audioNote": "独立音素发音" if is_isolated else f"这是示例词 {example} 的完整单词发音，不是单独的 /{sound}/ 录音。",
+            "exampleWord": example,
+            "attribution": entry.get("attribution", ""),
+        }
+
+    def remember_question(payload, answer, word_id, target, question_type, training_mode, award_key, fill=False, choice_explanations=None):
         session.setdefault("questions", {})
         questions = session["questions"]
         questions[payload["id"]] = {
             "answer": answer, "word_id": word_id, "target": target, "type": question_type,
             "training_mode": training_mode, "award_key": award_key, "fill": fill,
+            "choice_explanations": choice_explanations,
         }
         session["questions"] = questions
         session.modified = True
@@ -196,21 +215,25 @@ def create_app(test_config=None):
         payload = {key: value for key, value in source.items() if key != "answer"}
         word_id = source.get("wordId", source["answer"])
         target = ""
+        choice_explanations = None
         if source["type"] == "odd_one_out":
             payload["choices"] = [{"id": choice["wordId"], "label": word_map[choice["wordId"]]["word"],
-                                   "ipa": word_map[choice["wordId"]]["ipa"], "focusPhoneme": choice["focusPhoneme"],
                                    "audioUrl": audio_url(word_map[choice["wordId"]].get("audio"))} for choice in source["choices"]]
             target = next(choice["focusPhoneme"] for choice in source["choices"] if choice["wordId"] == source["answer"])
+            choice_explanations = [{"id": choice["wordId"], "label": word_map[choice["wordId"]]["word"],
+                                    "phoneme": choice["focusPhoneme"]} for choice in source["choices"]]
         elif source["type"] == "phoneme_to_word":
             payload["choices"] = [{"id": item, "label": word_map[item]["word"], "audioUrl": audio_url(word_map[item].get("audio"))} for item in source["choices"]]
             target = source["phoneme"]
-            payload.update(phonemeAudioUrl=audio_url(f"phonemes/{target}.m4a"), isExemplar=True, exemplarWord=phoneme_example(target))
+            audio = phoneme_audio(target)
+            payload.update(phonemeAudioUrl=audio["audioUrl"], phonemeAudioType=audio["audioType"],
+                           phonemeAudioLabel=audio["audioLabel"], phonemeAudioNote=audio["audioNote"])
         else:
             word = word_map[source["wordId"]]
             target = word["targets"][0]
             payload.update(word=word["word"], ipa=word["ipa"], audioUrl=audio_url(word.get("audio")))
         payload["trainingMode"] = "daily"
-        return remember_question(payload, source["answer"], word_id, target, source["type"], "daily", f"daily:{source['id']}", source["type"] == "fill")
+        return remember_question(payload, source["answer"], word_id, target, source["type"], "daily", f"daily:{source['id']}", source["type"] == "fill", choice_explanations)
 
     def phoneme_example(sound):
         return phoneme_examples().get(sound) or next((word["word"] for word in words() if sound in word["phonemes"]), None)
@@ -225,6 +248,7 @@ def create_app(test_config=None):
         payload = {"id": secrets.token_urlsafe(12), "type": question_type, "trainingMode": "free"}
         answer = word["id"]
         fill = question_type == "fill"
+        choice_explanations = None
         if question_type == "odd_one_out":
             same = [item for item in word_list if item["id"] != word["id"] and target in item["phonemes"]]
             odd = [item for item in word_list if item["id"] != word["id"] and target not in item["phonemes"]]
@@ -233,10 +257,10 @@ def create_app(test_config=None):
             selected = random.sample(same, 2) + [random.choice(odd)]
             random.shuffle(selected)
             odd_item = next(item for item in selected if target not in item["phonemes"])
+            choice_explanations = [{"id": item["id"], "label": item["word"],
+                                    "phoneme": target if target in item["phonemes"] else random.choice(item["phonemes"])} for item in selected]
             payload.update(prompt="找出发音不一样的单词", choices=[{
-                "id": item["id"], "label": item["word"], "ipa": item["ipa"],
-                "focusPhoneme": target if target in item["phonemes"] else random.choice(item["phonemes"]),
-                "audioUrl": audio_url(item.get("audio")),
+                "id": item["id"], "label": item["word"], "audioUrl": audio_url(item.get("audio")),
             } for item in selected])
             word, answer, target = odd_item, odd_item["id"], target
         elif question_type == "phoneme_to_word":
@@ -246,8 +270,10 @@ def create_app(test_config=None):
                 return None
             selected = random.sample(wrong, 2) + [correct]
             random.shuffle(selected)
+            audio = phoneme_audio(target)
             payload.update(prompt="听一听，选出含有这个音的单词", phoneme=target,
-                           phonemeAudioUrl=audio_url(f"phonemes/{target}.m4a"), isExemplar=True, exemplarWord=phoneme_example(target),
+                           phonemeAudioUrl=audio["audioUrl"], phonemeAudioType=audio["audioType"],
+                           phonemeAudioLabel=audio["audioLabel"], phonemeAudioNote=audio["audioNote"],
                            choices=[{"id": item["id"], "label": item["word"], "audioUrl": audio_url(item.get("audio"))} for item in selected])
         else:
             direction = random.choice(["ipa_to_word", "word_to_ipa"])
@@ -256,7 +282,7 @@ def create_app(test_config=None):
                            word=word["word"], ipa=word["ipa"], audioUrl=audio_url(word.get("audio")))
         payload["wordId"] = word["id"]
         award_key = f"free:{word['id']}:{date.today().isoformat()}"
-        return remember_question(payload, answer, word["id"], target, question_type, "free", award_key, fill)
+        return remember_question(payload, answer, word["id"], target, question_type, "free", award_key, fill, choice_explanations)
 
     def mastery_for(user_id):
         with db() as connection:
@@ -639,10 +665,20 @@ def create_app(test_config=None):
         result = []
         for sound in all_phonemes():
             example = next(word for word in words() if sound in word["phonemes"])
+            audio = phoneme_audio(sound)
             result.append({"phoneme": sound, "kind": "元音" if sound in VOWELS else "辅音", "example": example["word"],
-                           "exampleIpa": example["ipa"], "audioUrl": audio_url(f"phonemes/{sound}.m4a"), "isExemplar": True,
+                           "exampleIpa": example["ipa"], "audioUrl": audio["audioUrl"], "audioType": audio["audioType"],
+                           "audioLabel": audio["audioLabel"], "audioNote": audio["audioNote"],
+                           "isExemplar": audio["audioType"] != "isolated", "attribution": audio["attribution"],
                            **mastery[sound]})
         return jsonify(result)
+
+    @app.get("/api/library/audio-attributions")
+    def audio_attributions():
+        sources = phoneme_audio_sources()
+        return jsonify(licenses=sources["licenses"], items=[
+            {"phoneme": sound, **entry} for sound, entry in sources["phonemes"].items()
+        ])
 
     @app.get("/api/library/words")
     def library_words():
@@ -700,6 +736,7 @@ def create_app(test_config=None):
                     connection.execute("UPDATE accounts SET xp = xp + ? WHERE id = ?", (xp_awarded, user_id))
         new_stickers = reconcile_stickers(user_id) if correct else []
         return jsonify(correct=correct, correctAnswer=question["answer"], targetPhoneme=question["target"], trainingMode=question["training_mode"],
+                       choiceExplanations=question["choice_explanations"],
                        xpAwarded=xp_awarded, newStickers=new_stickers, stats=stats_for(user_id))
 
     @app.get("/audio/<path:asset>")

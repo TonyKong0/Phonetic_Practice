@@ -108,9 +108,16 @@ class TutorApiTest(unittest.TestCase):
         self.create_and_login()
         question = self.client.get("/api/days/1/questions/0").json
         self.assertNotIn("answer", question)
+        self.assertNotIn("ipa", question["choices"][0])
+        self.assertNotIn("focusPhoneme", question["choices"][0])
         result = self.client.post("/api/answers", json={"questionId": question["id"], "answer": "hat"})
         self.assertTrue(result.json["correct"])
         self.assertEqual(result.json["xpAwarded"], 10)
+        self.assertEqual(result.json["choiceExplanations"], [
+            {"id": "cat", "label": "cat", "phoneme": "æ"},
+            {"id": "bag", "label": "bag", "phoneme": "æ"},
+            {"id": "hat", "label": "hat", "phoneme": "h"},
+        ])
         replay = self.client.get("/api/days/1/questions/0").json
         result = self.client.post("/api/answers", json={"questionId": replay["id"], "answer": "hat"})
         self.assertTrue(result.json["correct"])
@@ -140,6 +147,14 @@ class TutorApiTest(unittest.TestCase):
         phonemes = self.client.get("/api/library/phonemes")
         self.assertEqual(phonemes.status_code, 200)
         self.assertEqual(phonemes.json[0]["kind"], "辅音")
+        target = next(item for item in phonemes.json if item["phoneme"] == "æ")
+        self.assertEqual(target["audioType"], "exemplar")
+        self.assertEqual(target["audioLabel"], "示例词 cat 的发音")
+        self.assertIn("不是单独的 /æ/ 录音", target["audioNote"])
+        attributions = self.client.get("/api/library/audio-attributions")
+        self.assertEqual(attributions.status_code, 200)
+        self.assertEqual(len(attributions.json["items"]), 44)
+        self.assertEqual(attributions.json["licenses"]["acceptedForIsolatedAudio"], ["CC0", "CC BY 4.0", "CC BY-SA 4.0"])
 
     def test_page_routes_are_real_and_daily_progress_exposes_next_question(self):
         self.create_and_login()
