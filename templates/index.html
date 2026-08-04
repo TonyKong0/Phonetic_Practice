@@ -50,6 +50,7 @@
     <section class="home-actions" aria-label="学习入口">
       <a class="action-card action-card--course" href="#course" id="continue-course"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h5"/></svg></span><span><strong>继续课程</strong><small>10 天音标训练</small></span><span class="arrow" aria-hidden="true">›</span></a>
       <a class="action-card" href="/practice/free"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 4v6m10-6v6M6 17l3 3 9-9"/></svg></span><span><strong>自由训练</strong><small>补充词库随机练</small></span><span class="arrow" aria-hidden="true">›</span></a>
+      <a class="action-card action-card--review" href="/review" id="review-entry"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6M5 6l4 4m6 4 4 4"/></svg></span><span><strong>巩固错题</strong><small id="review-entry-copy">把薄弱点练扎实</small></span><span class="arrow" aria-hidden="true">›</span></a>
       <a class="action-card" href="/library"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span><span><strong>音素与词库</strong><small>44 个音素 · 905 个词</small></span><span class="arrow" aria-hidden="true">›</span></a>
     </section>
     <section class="section-heading" id="course"><div><p class="eyebrow">十天课程</p><h2>选择今天的进度</h2></div><p id="course-summary" class="muted"></p></section>
@@ -57,10 +58,15 @@
     <section id="day-detail" class="day-detail surface" aria-live="polite"></section>
     {% elif page == 'practice' %}
     <section class="practice-shell" aria-live="polite">
-      <div class="practice-top"><a class="back-link" href="/home">‹ 返回学习首页</a><div id="practice-progress" class="practice-progress"></div></div>
+      <div class="practice-top"><button id="practice-exit" class="back-link" type="button">‹ 返回学习首页</button><div id="practice-progress" class="practice-progress"></div></div>
       <div class="progress-track" aria-hidden="true"><span id="progress-fill"></span></div>
       <article id="question-panel" class="surface question-panel" aria-live="polite"></article>
     </section>
+    {% elif page == 'review' %}
+    <section class="page-heading"><div><p class="eyebrow">错题巩固</p><h1>把薄弱点练扎实</h1><p>每次 5 题。连续答对两次，一道错题就会成为已巩固的收获。</p></div></section>
+    <section id="review-summary" class="review-summary surface" aria-live="polite"></section>
+    <section class="section-heading"><div><p class="eyebrow">我的错题本</p><h2>巩固进度</h2></div><p id="review-count" class="muted"></p></section>
+    <section id="review-list" class="review-list" aria-label="错题巩固列表"></section>
     {% elif page == 'library' %}
     <section class="page-heading"><div><p class="eyebrow">学习参考</p><h1>音素与词库</h1><p>听一听、看一看，认识课本里的每个声音和单词。</p><button id="audio-attributions-open" class="text-button" type="button">音频来源与许可</button></div></section>
     <div class="tabs" role="tablist" aria-label="学习参考类型"><button class="tab active" role="tab" aria-selected="true" data-library-tab="phonemes">44 个音素</button><button class="tab" role="tab" aria-selected="false" data-library-tab="words">905 个词</button></div>
@@ -88,11 +94,17 @@
   <nav class="bottom-nav" aria-label="主要导航">
     <a href="/home" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7v9H4zM9 20v-6h6v6"/></svg><span>首页</span></a>
     <a href="/practice/free" data-nav="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h5M8 16h8"/></svg><span>自由练</span></a>
+    <a href="/review" data-nav="review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6M5 6l4 4m6 4 4 4"/></svg><span>巩固</span></a>
     <a href="/library" data-nav="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span>词库</span></a>
     <a href="/rewards" data-nav="rewards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 15 9l6 .9-4.4 4.3 1 6.1L12 17.4 6.4 20.3l1-6.1L3 9.9 9 9z"/></svg><span>成长</span></a>
   </nav>
   {% endif %}
   <div id="toast-region" class="toast-region" aria-live="polite" aria-relevant="additions"></div>
+  {% if page == 'practice' %}
+  <dialog id="practice-exit-dialog" class="feedback-dialog practice-exit-dialog" aria-labelledby="practice-exit-title">
+    <section><div class="dialog-heading"><div><p class="eyebrow">已自动保存</p><h2 id="practice-exit-title">进度已经记住了</h2></div><button class="icon-button" type="button" data-practice-exit-close aria-label="关闭退出提示并继续练习">×</button></div><p class="muted">下次进入这个练习入口，会从当前题继续。现在先离开吗？</p><div class="dialog-actions"><button class="button button-secondary" type="button" data-practice-exit-close>继续本题</button><a class="button button-primary" href="/home" data-practice-exit-confirm>先退出</a></div></section>
+  </dialog>
+  {% endif %}
   {% if page != 'parent' %}
   <button id="feedback-open" class="feedback-launch" type="button" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v11H9l-4 4V4zm3 4h6m-6 3h4"/></svg><span>反馈</span>

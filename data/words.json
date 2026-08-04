@@ -3126,17 +3126,15 @@
   {
     "id": "boy",
     "word": "boy",
-    "ipa": "/bɒɪ/",
+    "ipa": "/bɔɪ/",
     "meaning": "男孩",
     "phonemes": [
       "b",
-      "ɒ",
-      "ɪ"
+      "ɔɪ"
     ],
     "targets": [
       "b",
-      "ɒ",
-      "ɪ"
+      "ɔɪ"
     ],
     "curriculum": [
       {

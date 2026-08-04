@@ -37,7 +37,9 @@ def synthesize(text, path, voice, rate):
         run(["say", "-v", voice, "-r", str(rate), "-o", str(intermediate), text])
         if not valid_audio(intermediate):
             raise RuntimeError("macOS 语音服务没有生成可用音频；请在已启用语音服务的本机终端运行此脚本。")
-        run(["afconvert", str(intermediate), "-o", str(path), "-f", "m4af"])
+        # macOS 26 may not choose a default M4A data format automatically.
+        # Specify PCM explicitly so afconvert creates a playable M4A reliably.
+        run(["afconvert", str(intermediate), "-o", str(path), "-f", "m4af", "-d", "LEI16"])
     finally:
         intermediate.unlink(missing_ok=True)
     if not valid_audio(path):
@@ -81,7 +83,7 @@ def main():
     if not args.verify_only and not args.limit:
         metadata = {
             "generatedAt": datetime.now(timezone.utc).isoformat(), "voice": args.voice, "rate": args.rate,
-            "format": "AAC M4A, mono, 64 kbps", "license": "Generated with macOS system speech synthesis for this local Sound Step deployment only.",
+            "format": "PCM M4A, mono, 16-bit", "license": "Generated with macOS system speech synthesis for this local Sound Step deployment only.",
             "phonemes": {sound: {"isExemplar": True, "exampleWord": word} for sound, word in examples.items()},
         }
         (OUTPUT / "README.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

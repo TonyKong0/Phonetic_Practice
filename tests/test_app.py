@@ -1,3 +1,4 @@
+import json
 import sqlite3
 import tempfile
 import unittest
@@ -17,6 +18,8 @@ class TutorApiTest(unittest.TestCase):
             "DATABASE": str(Path(self.workdir.name) / "test.db"),
             "WORDS_FILE": str(FIXTURES / "words.json"),
             "DAILY_SETS_FILE": str(FIXTURES / "daily_sets.json"),
+            "PHONEME_EXAMPLES_FILE": str(FIXTURES / "phoneme_examples.json"),
+            "PHONEME_AUDIO_SOURCES_FILE": str(FIXTURES / "phoneme_audio_sources.json"),
             "AUDIO_FOLDER": str(FIXTURES / "audio"),
             "ADMIN_PIN": "9999",
         })
@@ -153,12 +156,34 @@ class TutorApiTest(unittest.TestCase):
         self.assertIn("不是单独的 /æ/ 录音", target["audioNote"])
         attributions = self.client.get("/api/library/audio-attributions")
         self.assertEqual(attributions.status_code, 200)
-        self.assertEqual(len(attributions.json["items"]), 44)
-        self.assertEqual(attributions.json["licenses"]["acceptedForIsolatedAudio"], ["CC0", "CC BY 4.0", "CC BY-SA 4.0"])
+        self.assertEqual(len(attributions.json["items"]), 6)
+        self.assertEqual(attributions.json["licenses"]["acceptedForIsolatedAudio"], [])
+
+    def test_library_rejects_mismatched_example_and_audio_configuration(self):
+        bad_examples = Path(self.workdir.name) / "bad-phoneme-examples.json"
+        examples = json.loads((FIXTURES / "phoneme_examples.json").read_text(encoding="utf-8"))
+        examples["æ"] = "bag"
+        bad_examples.write_text(json.dumps(examples), encoding="utf-8")
+        broken_app = create_app({
+            "TESTING": True,
+            "DATABASE": str(Path(self.workdir.name) / "broken.db"),
+            "WORDS_FILE": str(FIXTURES / "words.json"),
+            "DAILY_SETS_FILE": str(FIXTURES / "daily_sets.json"),
+            "PHONEME_EXAMPLES_FILE": str(bad_examples),
+            "PHONEME_AUDIO_SOURCES_FILE": str(FIXTURES / "phoneme_audio_sources.json"),
+            "AUDIO_FOLDER": str(FIXTURES / "audio"),
+            "ADMIN_PIN": "9999",
+        })
+        client = broken_app.test_client()
+        client.post("/api/admin/session", json={"pin": "9999"})
+        client.post("/api/admin/accounts", json={"nickname": "Mia", "pin": "1234"})
+        client.post("/api/login", json={"nickname": "Mia", "pin": "1234"})
+        with self.assertRaisesRegex(ValueError, "示例词与音频来源不一致"):
+            client.get("/api/library/phonemes")
 
     def test_page_routes_are_real_and_daily_progress_exposes_next_question(self):
         self.create_and_login()
-        for route in ["/home", "/practice/daily/1", "/practice/free", "/library", "/rewards"]:
+        for route in ["/home", "/practice/daily/1", "/practice/free", "/review", "/practice/review", "/library", "/rewards"]:
             self.assertEqual(self.client.get(route).status_code, 200)
         self.assertEqual(self.client.get("/api/days").json["days"][0]["nextQuestionIndex"], 0)
 
@@ -193,6 +218,111 @@ class FreeTrainingApiTest(unittest.TestCase):
         self.assertEqual(sum(question["type"] == "fill" for question in questions), 3)
 
 
+class PersistentPracticeApiTest(unittest.TestCase):
+    def setUp(self):
+        self.workdir = tempfile.TemporaryDirectory()
+        self.app = create_app({
+            "TESTING": True,
+            "DATABASE": str(Path(self.workdir.name) / "test.db"),
+            "DAILY_SETS_FILE": str(FIXTURES / "daily_sets.json"),
+            "ADMIN_PIN": "9999",
+        })
+        self.client = self.app.test_client()
+        self.client.post("/api/admin/session", json={"pin": "9999"})
+        self.client.post("/api/admin/accounts", json={"nickname": "Mia", "pin": "1234"})
+        self.client.post("/api/login", json={"nickname": "Mia", "pin": "1234"})
+
+    def tearDown(self):
+        self.workdir.cleanup()
+
+    def post_round(self, mode, day=None, client=None):
+        return (client or self.client).post("/api/practice/rounds", json={"mode": mode, "day": day})
+
+    def test_real_phoneme_cards_use_the_same_validated_example_for_word_ipa_and_audio(self):
+        response = self.client.get("/api/library/phonemes")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json), 44)
+        target = next(item for item in response.json if item["phoneme"] == "ɔɪ")
+        self.assertEqual((target["example"], target["exampleIpa"]), ("boy", "/bɔɪ/"))
+        self.assertEqual(target["audioLabel"], "示例词 boy 的发音")
+        self.assertIn("示例词 boy 的完整单词发音", target["audioNote"])
+
+    def test_daily_round_resumes_after_login_and_wrong_answer_enters_review(self):
+        started = self.post_round("daily", 1)
+        self.assertEqual(started.status_code, 200)
+        first = started.json["round"]
+        self.assertNotIn("answer", first["question"])
+        second_client = self.app.test_client()
+        self.assertEqual(second_client.post("/api/login", json={"nickname": "Mia", "pin": "1234"}).status_code, 200)
+        resumed = self.post_round("daily", 1, second_client)
+        self.assertTrue(resumed.json["resumed"])
+        self.assertEqual(resumed.json["round"]["id"], first["id"])
+        wrong = next(choice["id"] for choice in first["question"]["choices"] if choice["id"] != "hat")
+        answer = second_client.post(f"/api/practice/rounds/{first['id']}/answers", json={"questionId": first["question"]["id"], "answer": wrong})
+        self.assertFalse(answer.json["correct"])
+        self.assertTrue(answer.json["addedToReview"])
+        self.assertEqual(answer.json["round"]["currentIndex"], 1)
+        self.assertEqual(second_client.get("/api/practice/overview").json["pendingReviewCount"], 1)
+
+    def test_review_awards_once_then_archives_after_two_correct_answers(self):
+        daily = self.post_round("daily", 1).json["round"]
+        self.client.post(f"/api/practice/rounds/{daily['id']}/answers", json={"questionId": daily["question"]["id"], "answer": "cat"})
+        first_round = self.post_round("review").json["round"]
+        first_answer = next(choice["id"] for choice in first_round["question"]["choices"] if choice["label"] == "hat")
+        first = self.client.post(f"/api/practice/rounds/{first_round['id']}/answers", json={"questionId": first_round["question"]["id"], "answer": first_answer})
+        self.assertTrue(first.json["correct"])
+        self.assertEqual(first.json["xpAwarded"], 5)
+        self.assertEqual(first.json["reviewStatus"]["status"], "pending")
+        second_round = self.post_round("review").json["round"]
+        second_answer = next(choice["id"] for choice in second_round["question"]["choices"] if choice["label"] == "hat")
+        second = self.client.post(f"/api/practice/rounds/{second_round['id']}/answers", json={"questionId": second_round["question"]["id"], "answer": second_answer})
+        self.assertTrue(second.json["correct"])
+        self.assertEqual(second.json["xpAwarded"], 0)
+        self.assertEqual(second.json["reviewStatus"]["status"], "mastered")
+        self.assertEqual(self.client.get("/api/practice/overview").json["pendingReviewCount"], 0)
+        self.assertEqual(self.client.get("/api/review-items").json["items"][0]["status"], "mastered")
+
+    def test_free_round_is_resumed_without_exposing_answers(self):
+        started = self.post_round("free")
+        self.assertEqual(started.status_code, 200)
+        round_data = started.json["round"]
+        self.assertEqual(round_data["total"], 10)
+        self.assertNotIn("answer", round_data["question"])
+        second_client = self.app.test_client()
+        second_client.post("/api/login", json={"nickname": "Mia", "pin": "1234"})
+        resumed = self.post_round("free", client=second_client)
+        self.assertTrue(resumed.json["resumed"])
+        self.assertEqual(resumed.json["round"]["id"], round_data["id"])
+        self.assertEqual(resumed.json["round"]["question"]["id"], round_data["question"]["id"])
+
+    def test_duplicate_round_submission_does_not_write_another_attempt_or_award(self):
+        round_data = self.post_round("daily", 1).json["round"]
+        payload = {"questionId": round_data["question"]["id"], "answer": "hat"}
+        first = self.client.post(f"/api/practice/rounds/{round_data['id']}/answers", json=payload)
+        replay = self.client.post(f"/api/practice/rounds/{round_data['id']}/answers", json=payload)
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.json["xpAwarded"], 10)
+        self.assertEqual(replay.status_code, 409)
+        with sqlite3.connect(self.app.config["DATABASE"]) as connection:
+            attempts = connection.execute("SELECT COUNT(*) FROM attempts").fetchone()[0]
+            awards = connection.execute("SELECT COUNT(*) FROM xp_awards WHERE xp = 10").fetchone()[0]
+        self.assertEqual(attempts, 1)
+        self.assertEqual(awards, 1)
+
+    def test_practice_rounds_are_isolated_between_learners(self):
+        mia_round = self.post_round("free").json["round"]
+        admin_client = self.app.test_client()
+        self.assertEqual(admin_client.post("/api/admin/session", json={"pin": "9999"}).status_code, 200)
+        self.assertEqual(admin_client.post("/api/admin/accounts", json={"nickname": "Noah", "pin": "5678"}).status_code, 201)
+        noah_client = self.app.test_client()
+        self.assertEqual(noah_client.post("/api/login", json={"nickname": "Noah", "pin": "5678"}).status_code, 200)
+        self.assertEqual(noah_client.get("/api/practice/rounds/" + mia_round["id"]).status_code, 404)
+        self.assertEqual(noah_client.get("/api/practice/overview").json["activeRounds"], {})
+        noah_round = self.post_round("free", client=noah_client).json["round"]
+        self.assertNotEqual(noah_round["id"], mia_round["id"])
+        self.assertTrue(self.post_round("free", client=noah_client).json["resumed"])
+
+
 class MigrationTest(unittest.TestCase):
     def test_existing_xp_is_preserved_and_level_is_recalculated(self):
         with tempfile.TemporaryDirectory() as workdir:
@@ -206,8 +336,10 @@ class MigrationTest(unittest.TestCase):
             create_app({"TESTING": True, "DATABASE": str(database), "ADMIN_PIN": "9999"})
             with sqlite3.connect(database) as connection:
                 xp, level = connection.execute("SELECT xp, level FROM accounts WHERE nickname = 'Mia'").fetchone()
+                tables = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
             self.assertEqual(xp, 250)
             self.assertEqual(level, 3)
+            self.assertTrue({"practice_rounds", "practice_round_questions", "review_items"}.issubset(tables))
 
 
 if __name__ == "__main__":

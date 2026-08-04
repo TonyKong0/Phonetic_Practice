@@ -1,0 +1,11 @@
+{
+  "licenses": {"acceptedForIsolatedAudio": [], "fallbackNotice": "test fixture"},
+  "phonemes": {
+    "b": {"asset": "words/cat.mp3", "type": "exemplar", "exampleWord": "bag", "attribution": "test fixture"},
+    "g": {"asset": "words/cat.mp3", "type": "exemplar", "exampleWord": "bag", "attribution": "test fixture"},
+    "h": {"asset": "words/cat.mp3", "type": "exemplar", "exampleWord": "hat", "attribution": "test fixture"},
+    "k": {"asset": "words/cat.mp3", "type": "exemplar", "exampleWord": "cat", "attribution": "test fixture"},
+    "t": {"asset": "words/cat.mp3", "type": "exemplar", "exampleWord": "cat", "attribution": "test fixture"},
+    "æ": {"asset": "words/cat.mp3", "type": "exemplar", "exampleWord": "cat", "attribution": "test fixture"}
+  }
+}

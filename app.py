@@ -52,6 +52,8 @@ def create_app(test_config=None):
     if test_config:
         app.config.update(test_config)
 
+    content_cache = {}
+
     def db():
         connection = sqlite3.connect(app.config["DATABASE"])
         connection.row_factory = sqlite3.Row
@@ -97,6 +99,59 @@ def create_app(test_config=None):
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     resolved_at TEXT
                 );
+                CREATE TABLE IF NOT EXISTS practice_rounds (
+                    id TEXT PRIMARY KEY,
+                    account_id INTEGER NOT NULL,
+                    mode TEXT NOT NULL CHECK(mode IN ('daily', 'free', 'review')),
+                    day_number INTEGER,
+                    status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'complete')),
+                    current_index INTEGER NOT NULL DEFAULT 0,
+                    total INTEGER NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    completed_at TEXT,
+                    FOREIGN KEY(account_id) REFERENCES accounts(id)
+                );
+                CREATE INDEX IF NOT EXISTS practice_rounds_active_index
+                    ON practice_rounds(account_id, mode, status, created_at DESC);
+                CREATE TABLE IF NOT EXISTS practice_round_questions (
+                    id TEXT PRIMARY KEY,
+                    round_id TEXT NOT NULL,
+                    position INTEGER NOT NULL,
+                    public_payload TEXT NOT NULL,
+                    answer TEXT NOT NULL,
+                    word_id TEXT NOT NULL,
+                    target_phoneme TEXT NOT NULL,
+                    question_type TEXT NOT NULL,
+                    award_key TEXT NOT NULL,
+                    question_id TEXT,
+                    fill INTEGER NOT NULL DEFAULT 0,
+                    choice_explanations TEXT,
+                    review_item_id INTEGER,
+                    answered_at TEXT,
+                    selected_answer TEXT,
+                    is_correct INTEGER,
+                    FOREIGN KEY(round_id) REFERENCES practice_rounds(id),
+                    UNIQUE(round_id, position)
+                );
+                CREATE TABLE IF NOT EXISTS review_items (
+                    id INTEGER PRIMARY KEY,
+                    account_id INTEGER NOT NULL,
+                    word_id TEXT NOT NULL,
+                    target_phoneme TEXT NOT NULL,
+                    question_type TEXT NOT NULL,
+                    error_count INTEGER NOT NULL DEFAULT 1,
+                    consecutive_correct INTEGER NOT NULL DEFAULT 0,
+                    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'mastered')),
+                    review_cycle INTEGER NOT NULL DEFAULT 1,
+                    last_error_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    mastered_at TEXT,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE(account_id, word_id, target_phoneme, question_type),
+                    FOREIGN KEY(account_id) REFERENCES accounts(id)
+                );
+                CREATE INDEX IF NOT EXISTS review_items_pending_index
+                    ON review_items(account_id, status, last_error_at DESC, error_count DESC);
             """)
             columns = table_columns(connection, "attempts")
             if "question_id" not in columns:
@@ -114,20 +169,28 @@ def create_app(test_config=None):
                 connection.execute("UPDATE accounts SET level = ? WHERE id = ?", (level_for(account["xp"])["level"], account["id"]))
 
     def words():
-        with open(app.config["WORDS_FILE"], encoding="utf-8") as file:
-            return json.load(file)
+        if "words" not in content_cache:
+            with open(app.config["WORDS_FILE"], encoding="utf-8") as file:
+                content_cache["words"] = json.load(file)
+        return content_cache["words"]
 
     def daily_sets():
-        with open(app.config["DAILY_SETS_FILE"], encoding="utf-8") as file:
-            return json.load(file)
+        if "daily_sets" not in content_cache:
+            with open(app.config["DAILY_SETS_FILE"], encoding="utf-8") as file:
+                content_cache["daily_sets"] = json.load(file)
+        return content_cache["daily_sets"]
 
     def phoneme_examples():
-        with open(app.config["PHONEME_EXAMPLES_FILE"], encoding="utf-8") as file:
-            return json.load(file)
+        if "phoneme_examples" not in content_cache:
+            with open(app.config["PHONEME_EXAMPLES_FILE"], encoding="utf-8") as file:
+                content_cache["phoneme_examples"] = json.load(file)
+        return content_cache["phoneme_examples"]
 
     def phoneme_audio_sources():
-        with open(app.config["PHONEME_AUDIO_SOURCES_FILE"], encoding="utf-8") as file:
-            return json.load(file)
+        if "phoneme_audio_sources" not in content_cache:
+            with open(app.config["PHONEME_AUDIO_SOURCES_FILE"], encoding="utf-8") as file:
+                content_cache["phoneme_audio_sources"] = json.load(file)
+        return content_cache["phoneme_audio_sources"]
 
     def level_for(xp):
         index = max(index for index, (threshold, _) in enumerate(LEVELS) if xp >= threshold)
@@ -168,6 +231,8 @@ def create_app(test_config=None):
         return sorted({sound for item in words() for sound in item["phonemes"]})
 
     def free_word_ids():
+        if "free_word_ids" in content_cache:
+            return content_cache["free_word_ids"]
         used = set()
         for day in daily_sets()["days"]:
             for question in day["questions"]:
@@ -178,7 +243,8 @@ def create_app(test_config=None):
                         used.add(choice["wordId"])
                     elif isinstance(choice, str):
                         used.add(choice)
-        return {word["id"] for word in words()} - used
+        content_cache["free_word_ids"] = {word["id"] for word in words()} - used
+        return content_cache["free_word_ids"]
 
     def phoneme_audio(sound):
         entry = phoneme_audio_sources()["phonemes"].get(sound, {})
@@ -205,7 +271,7 @@ def create_app(test_config=None):
         session.modified = True
         return payload
 
-    def make_daily_question(day_number, question_index):
+    def daily_question_bundle(day_number, question_index):
         plan = daily_sets()
         day = next((item for item in plan["days"] if item["day"] == day_number), None)
         if not day or not 0 <= question_index < len(day["questions"]):
@@ -233,18 +299,34 @@ def create_app(test_config=None):
             target = word["targets"][0]
             payload.update(word=word["word"], ipa=word["ipa"], audioUrl=audio_url(word.get("audio")))
         payload["trainingMode"] = "daily"
-        return remember_question(payload, source["answer"], word_id, target, source["type"], "daily", f"daily:{source['id']}", source["type"] == "fill", choice_explanations)
+        return payload, {
+            "answer": source["answer"], "wordId": word_id, "target": target,
+            "questionType": source["type"], "trainingMode": "daily",
+            "awardKey": f"daily:{source['id']}", "questionId": source["id"],
+            "fill": source["type"] == "fill", "choiceExplanations": choice_explanations,
+        }
+
+    def make_daily_question(day_number, question_index):
+        bundle = daily_question_bundle(day_number, question_index)
+        if not bundle:
+            return None
+        payload, private = bundle
+        return remember_question(payload, private["answer"], private["wordId"], private["target"], private["questionType"],
+                                 private["trainingMode"], private["awardKey"], private["fill"], private["choiceExplanations"])
 
     def phoneme_example(sound):
-        return phoneme_examples().get(sound) or next((word["word"] for word in words() if sound in word["phonemes"]), None)
+        return phoneme_examples().get(sound)
 
-    def build_free_question(question_type, used_ids):
-        word_list = [item for item in words() if item["id"] in free_word_ids()]
+    def free_question_bundle(question_type, used_ids, forced_word_id=None, forced_target=None):
+        available_ids = free_word_ids()
+        word_list = [item for item in words() if item["id"] in available_ids]
         pool = [item for item in word_list if item["id"] not in used_ids] or word_list
         if len(pool) < 3:
             return None
-        word = random.choice(pool)
-        target = random.choice(word.get("targets") or word["phonemes"])
+        word = next((item for item in word_list if item["id"] == forced_word_id), None) if forced_word_id else random.choice(pool)
+        if not word:
+            return None
+        target = forced_target or random.choice(word.get("targets") or word["phonemes"])
         payload = {"id": secrets.token_urlsafe(12), "type": question_type, "trainingMode": "free"}
         answer = word["id"]
         fill = question_type == "fill"
@@ -253,7 +335,7 @@ def create_app(test_config=None):
             same = [item for item in word_list if item["id"] != word["id"] and target in item["phonemes"]]
             odd = [item for item in word_list if item["id"] != word["id"] and target not in item["phonemes"]]
             if len(same) < 2 or not odd:
-                return build_free_question("phoneme_to_word", used_ids)
+                return free_question_bundle("phoneme_to_word", used_ids, forced_word_id, forced_target)
             selected = random.sample(same, 2) + [random.choice(odd)]
             random.shuffle(selected)
             odd_item = next(item for item in selected if target not in item["phonemes"])
@@ -282,7 +364,201 @@ def create_app(test_config=None):
                            word=word["word"], ipa=word["ipa"], audioUrl=audio_url(word.get("audio")))
         payload["wordId"] = word["id"]
         award_key = f"free:{word['id']}:{date.today().isoformat()}"
-        return remember_question(payload, answer, word["id"], target, question_type, "free", award_key, fill, choice_explanations)
+        return payload, {
+            "answer": answer, "wordId": word["id"], "target": target, "questionType": question_type,
+            "trainingMode": "free", "awardKey": award_key, "questionId": None, "fill": fill,
+            "choiceExplanations": choice_explanations,
+        }
+
+    def build_free_question(question_type, used_ids):
+        bundle = free_question_bundle(question_type, used_ids)
+        if not bundle:
+            return None
+        payload, private = bundle
+        return remember_question(payload, private["answer"], private["wordId"], private["target"], private["questionType"],
+                                 private["trainingMode"], private["awardKey"], private["fill"], private["choiceExplanations"])
+
+    def validate_phoneme_examples():
+        word_map = {item["word"].lower(): item for item in words()}
+        examples = phoneme_examples()
+        sources = phoneme_audio_sources()["phonemes"]
+        errors = []
+        for sound in all_phonemes():
+            example = examples.get(sound)
+            source = sources.get(sound, {})
+            word = word_map.get((example or "").lower())
+            if not example or not word:
+                errors.append(f"/{sound}/ 缺少有效示例词")
+            elif sound not in word["phonemes"]:
+                errors.append(f"/{sound}/ 的示例词 {example} 不包含该音素")
+            elif source.get("exampleWord") != example:
+                errors.append(f"/{sound}/ 的示例词与音频来源不一致")
+            elif not source.get("asset") or not (Path(app.config["AUDIO_FOLDER"]) / source["asset"]).is_file():
+                errors.append(f"/{sound}/ 缺少示例音频")
+        if errors:
+            raise ValueError("音素示例数据无效：" + "；".join(errors))
+
+    def public_question(row):
+        payload = json.loads(row["public_payload"])
+        payload["id"] = row["id"]
+        return payload
+
+    def round_summary(connection, row, include_question=True):
+        summary = {
+            "id": row["id"], "mode": row["mode"], "day": row["day_number"], "status": row["status"],
+            "currentIndex": row["current_index"], "total": row["total"],
+        }
+        if include_question and row["status"] == "active":
+            question = connection.execute(
+                "SELECT * FROM practice_round_questions WHERE round_id = ? AND position = ?", (row["id"], row["current_index"])
+            ).fetchone()
+            if question:
+                summary["question"] = public_question(question)
+        return summary
+
+    def active_round(connection, user_id, mode):
+        return connection.execute(
+            """SELECT * FROM practice_rounds WHERE account_id = ? AND mode = ? AND status = 'active'
+               ORDER BY created_at DESC LIMIT 1""", (user_id, mode)
+        ).fetchone()
+
+    def persist_round_question(connection, round_id, position, payload, private, review_item_id=None):
+        question_id = secrets.token_urlsafe(16)
+        public = dict(payload)
+        public.pop("id", None)
+        connection.execute(
+            """INSERT INTO practice_round_questions
+               (id, round_id, position, public_payload, answer, word_id, target_phoneme, question_type,
+                award_key, question_id, fill, choice_explanations, review_item_id)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (question_id, round_id, position, json.dumps(public, ensure_ascii=False), private["answer"], private["wordId"],
+             private["target"], private["questionType"], private["awardKey"], private["questionId"],
+             int(private["fill"]), json.dumps(private["choiceExplanations"], ensure_ascii=False), review_item_id),
+        )
+
+    def review_question_bundle(item):
+        word_map = {word["id"]: word for word in words()}
+        word = word_map.get(item["word_id"])
+        if not word:
+            return None
+        target = item["target_phoneme"]
+        wrong = [candidate for candidate in words() if candidate["id"] != word["id"] and target not in candidate["phonemes"]]
+        if len(wrong) < 2:
+            return None
+        choices = random.sample(wrong, 2) + [word]
+        random.shuffle(choices)
+        audio = phoneme_audio(target)
+        payload = {
+            "id": secrets.token_urlsafe(12), "type": "phoneme_to_word", "trainingMode": "review",
+            "prompt": "听一听，选出含有这个音的单词", "phoneme": target,
+            "phonemeAudioUrl": audio["audioUrl"], "phonemeAudioType": audio["audioType"],
+            "phonemeAudioLabel": audio["audioLabel"], "phonemeAudioNote": audio["audioNote"],
+            "choices": [{"id": choice["id"], "label": choice["word"], "audioUrl": audio_url(choice.get("audio"))} for choice in choices],
+        }
+        return payload, {
+            "answer": word["id"], "wordId": word["id"], "target": target, "questionType": item["question_type"],
+            "trainingMode": "review", "awardKey": f"review:{item['id']}:{item['review_cycle']}", "questionId": None,
+            "fill": False, "choiceExplanations": None,
+        }
+
+    def create_round(connection, user_id, mode, day_number=None):
+        round_id = secrets.token_urlsafe(16)
+        bundles = []
+        review_items = []
+        review_item_ids = []
+        if mode == "daily":
+            plan = daily_sets()
+            day = next((item for item in plan["days"] if item["day"] == day_number), None)
+            if not day:
+                return None
+            bundles = [daily_question_bundle(day_number, index) for index in range(len(day["questions"]))]
+        elif mode == "free":
+            sequence = ["odd_one_out"] * 4 + ["phoneme_to_word"] * 3 + ["fill"] * 3
+            random.shuffle(sequence)
+            used = set()
+            for question_type in sequence:
+                bundle = free_question_bundle(question_type, used)
+                if not bundle:
+                    return None
+                used.add(bundle[1]["wordId"])
+                bundles.append(bundle)
+        elif mode == "review":
+            review_items = connection.execute(
+                """SELECT * FROM review_items WHERE account_id = ? AND status = 'pending'
+                   ORDER BY last_error_at DESC, error_count DESC, id DESC LIMIT 5""", (user_id,)
+            ).fetchall()
+            for item in review_items:
+                bundle = review_question_bundle(item)
+                if not bundle:
+                    continue
+                payload, private = bundle
+                bundles.append((payload, private))
+                review_item_ids.append(item["id"])
+        if not bundles or any(bundle is None for bundle in bundles):
+            return None
+        connection.execute(
+            "INSERT INTO practice_rounds(id, account_id, mode, day_number, total) VALUES (?, ?, ?, ?, ?)",
+            (round_id, user_id, mode, day_number, len(bundles)),
+        )
+        for position, bundle in enumerate(bundles):
+            persist_round_question(connection, round_id, position, *bundle, review_item_id=review_item_ids[position] if mode == "review" else None)
+        if mode == "daily":
+            completed = {row[0] for row in connection.execute(
+                "SELECT DISTINCT question_id FROM attempts WHERE account_id = ? AND question_id IS NOT NULL", (user_id,)
+            )}
+            if completed:
+                placeholders = ",".join("?" for _ in completed)
+                connection.execute(
+                    f"UPDATE practice_round_questions SET answered_at = CURRENT_TIMESTAMP, selected_answer = '', is_correct = 1 "
+                    f"WHERE round_id = ? AND question_id IN ({placeholders})", (round_id, *completed),
+                )
+            next_question = connection.execute(
+                "SELECT MIN(position) FROM practice_round_questions WHERE round_id = ? AND answered_at IS NULL", (round_id,)
+            ).fetchone()[0]
+            if next_question is None:
+                connection.execute("UPDATE practice_rounds SET status = 'complete', current_index = total, completed_at = CURRENT_TIMESTAMP WHERE id = ?", (round_id,))
+            else:
+                connection.execute("UPDATE practice_rounds SET current_index = ? WHERE id = ?", (next_question, round_id))
+        return connection.execute("SELECT * FROM practice_rounds WHERE id = ?", (round_id,)).fetchone()
+
+    def record_review_error(connection, user_id, question):
+        existing = connection.execute(
+            """SELECT * FROM review_items WHERE account_id = ? AND word_id = ? AND target_phoneme = ? AND question_type = ?""",
+            (user_id, question["word_id"], question["target_phoneme"], question["question_type"]),
+        ).fetchone()
+        if existing:
+            cycle = existing["review_cycle"] + (1 if existing["status"] == "mastered" else 0)
+            connection.execute(
+                """UPDATE review_items SET error_count = error_count + 1, consecutive_correct = 0, status = 'pending',
+                   review_cycle = ?, last_error_at = CURRENT_TIMESTAMP, mastered_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?""",
+                (cycle, existing["id"]),
+            )
+        else:
+            connection.execute(
+                """INSERT INTO review_items(account_id, word_id, target_phoneme, question_type)
+                   VALUES (?, ?, ?, ?)""", (user_id, question["word_id"], question["target_phoneme"], question["question_type"])
+            )
+
+    def record_review_success(connection, user_id, question):
+        if not question["review_item_id"]:
+            return 0, None
+        item = connection.execute("SELECT * FROM review_items WHERE id = ? AND account_id = ?", (question["review_item_id"], user_id)).fetchone()
+        if not item or item["status"] != "pending":
+            return 0, item
+        correct_count = item["consecutive_correct"] + 1
+        awarded = 0
+        if correct_count == 1:
+            cursor = connection.execute("INSERT OR IGNORE INTO xp_awards(account_id, award_key, xp) VALUES (?, ?, 5)",
+                                        (user_id, f"review:{item['id']}:{item['review_cycle']}"))
+            if cursor.rowcount:
+                awarded = 5
+                connection.execute("UPDATE accounts SET xp = xp + ? WHERE id = ?", (awarded, user_id))
+        status = "mastered" if correct_count >= 2 else "pending"
+        connection.execute(
+            """UPDATE review_items SET consecutive_correct = ?, status = ?, mastered_at = CASE WHEN ? = 'mastered' THEN CURRENT_TIMESTAMP ELSE NULL END,
+               updated_at = CURRENT_TIMESTAMP WHERE id = ?""", (correct_count, status, status, item["id"])
+        )
+        return awarded, {**dict(item), "consecutive_correct": correct_count, "status": status}
 
     def mastery_for(user_id):
         with db() as connection:
@@ -344,6 +620,9 @@ def create_app(test_config=None):
     def stats_for(user_id):
         with db() as connection:
             account = connection.execute("SELECT nickname, xp FROM accounts WHERE id = ?", (user_id,)).fetchone()
+            pending_review = connection.execute(
+                "SELECT COUNT(*) FROM review_items WHERE account_id = ? AND status = 'pending'", (user_id,)
+            ).fetchone()[0]
         mastery = mastery_for(user_id)
         progression = level_for(account["xp"])
         with db() as connection:
@@ -351,7 +630,7 @@ def create_app(test_config=None):
         return {"nickname": account["nickname"], "xp": account["xp"], **progression,
                 "totalAnswers": mastery["totalAnswers"], "accuracy": round(mastery["correct"] / mastery["totalAnswers"] * 100) if mastery["totalAnswers"] else 0,
                 "masteredPhonemes": mastery["mastered"], "weakPhonemes": mastery["weak"], "mastery": mastery["detail"],
-                "completedDays": completed_days(user_id)}
+                "completedDays": completed_days(user_id), "pendingReviewCount": pending_review}
 
     def admin_account_summary(account):
         user_id = account["id"]
@@ -399,6 +678,14 @@ def create_app(test_config=None):
     @app.get("/practice/free")
     def free_page():
         return account_page("practice", mode="free", day=None)
+
+    @app.get("/review")
+    def review_page():
+        return account_page("review")
+
+    @app.get("/practice/review")
+    def review_practice_page():
+        return account_page("practice", mode="review", day=None)
 
     @app.get("/library")
     def library_page():
@@ -511,6 +798,12 @@ def create_app(test_config=None):
             connection.execute("DELETE FROM attempts WHERE account_id = ?", (user_id,))
             connection.execute("DELETE FROM xp_awards WHERE account_id = ?", (user_id,))
             connection.execute("DELETE FROM account_stickers WHERE account_id = ?", (user_id,))
+            round_ids = [row[0] for row in connection.execute("SELECT id FROM practice_rounds WHERE account_id = ?", (user_id,))]
+            if round_ids:
+                placeholders = ",".join("?" for _ in round_ids)
+                connection.execute(f"DELETE FROM practice_round_questions WHERE round_id IN ({placeholders})", round_ids)
+            connection.execute("DELETE FROM practice_rounds WHERE account_id = ?", (user_id,))
+            connection.execute("DELETE FROM review_items WHERE account_id = ?", (user_id,))
             connection.execute("DELETE FROM accounts WHERE id = ?", (user_id,))
         if session.get("account_id") == user_id:
             session.pop("account_id", None)
@@ -616,6 +909,22 @@ def create_app(test_config=None):
             return error
         return jsonify(stats_for(user_id))
 
+    @app.get("/api/practice/overview")
+    def practice_overview():
+        user_id, error = require_account()
+        if error:
+            return error
+        with db() as connection:
+            rounds = {}
+            for mode in ("daily", "free", "review"):
+                row = active_round(connection, user_id, mode)
+                if row:
+                    rounds[mode] = round_summary(connection, row, include_question=False)
+            pending = connection.execute(
+                "SELECT COUNT(*) FROM review_items WHERE account_id = ? AND status = 'pending'", (user_id,)
+            ).fetchone()[0]
+        return jsonify(activeRounds=rounds, pendingReviewCount=pending)
+
     @app.get("/api/days")
     def day_plan():
         user_id, error = require_account()
@@ -656,15 +965,129 @@ def create_app(test_config=None):
             questions.append(question)
         return jsonify(total=len(questions), questions=questions)
 
+    @app.post("/api/practice/rounds")
+    def start_or_resume_round():
+        user_id, error = require_account()
+        if error:
+            return error
+        data = request.get_json(silent=True) or {}
+        mode = data.get("mode")
+        day_number = data.get("day") if mode == "daily" else None
+        if mode not in {"daily", "free", "review"}:
+            return jsonify(error="无效的练习模式。"), 400
+        if mode == "daily" and (not isinstance(day_number, int) or not 1 <= day_number <= len(daily_sets()["days"])):
+            return jsonify(error="没有找到这一天的每日训练。"), 404
+        with db() as connection:
+            row = active_round(connection, user_id, mode)
+            resumed = bool(row)
+            if not row:
+                row = create_round(connection, user_id, mode, day_number)
+            if not row:
+                if mode == "review":
+                    return jsonify(error="目前没有待巩固的错题。"), 409
+                return jsonify(error="暂时无法准备这一轮练习，请稍后重试。"), 409
+            return jsonify(round=round_summary(connection, row), resumed=resumed)
+
+    @app.get("/api/practice/rounds/<round_id>")
+    def get_round(round_id):
+        user_id, error = require_account()
+        if error:
+            return error
+        with db() as connection:
+            row = connection.execute("SELECT * FROM practice_rounds WHERE id = ? AND account_id = ?", (round_id, user_id)).fetchone()
+            if not row:
+                return jsonify(error="没有找到这轮练习。"), 404
+            return jsonify(round=round_summary(connection, row))
+
+    @app.post("/api/practice/rounds/<round_id>/answers")
+    def submit_round_answer(round_id):
+        user_id, error = require_account()
+        if error:
+            return error
+        data = request.get_json(silent=True) or {}
+        submitted = str(data.get("answer", ""))
+        with db() as connection:
+            round_row = connection.execute("SELECT * FROM practice_rounds WHERE id = ? AND account_id = ?", (round_id, user_id)).fetchone()
+            if not round_row:
+                return jsonify(error="没有找到这轮练习。"), 404
+            question = connection.execute(
+                "SELECT * FROM practice_round_questions WHERE id = ? AND round_id = ?", (data.get("questionId"), round_id)
+            ).fetchone()
+            if not question:
+                return jsonify(error="题目已失效，请重新加载后再试。"), 400
+            if question["answered_at"]:
+                return jsonify(error="这道题已经提交过了，正在恢复下一题。", round=round_summary(connection, round_row)), 409
+            canonical = lambda value: re.sub(r"[\s/\[\]]", "", str(value).lower().replace(":", "ː"))
+            correct = canonical(submitted) == canonical(question["answer"]) if question["fill"] else submitted == question["answer"]
+            connection.execute(
+                """INSERT INTO attempts(account_id, word_id, target_phoneme, question_id, question_type, selected_answer, is_correct, training_mode)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (user_id, question["word_id"], question["target_phoneme"], question["question_id"] if round_row["mode"] == "daily" else None,
+                 question["question_type"], submitted, correct, round_row["mode"]),
+            )
+            xp_awarded, review_status, added_to_review = 0, None, False
+            if correct:
+                if round_row["mode"] == "review":
+                    xp_awarded, review_status = record_review_success(connection, user_id, question)
+                else:
+                    cursor = connection.execute("INSERT OR IGNORE INTO xp_awards(account_id, award_key, xp) VALUES (?, ?, 10)",
+                                                (user_id, question["award_key"]))
+                    if cursor.rowcount:
+                        xp_awarded = 10
+                        connection.execute("UPDATE accounts SET xp = xp + ? WHERE id = ?", (xp_awarded, user_id))
+            else:
+                record_review_error(connection, user_id, question)
+                added_to_review = True
+            connection.execute(
+                """UPDATE practice_round_questions SET answered_at = CURRENT_TIMESTAMP, selected_answer = ?, is_correct = ? WHERE id = ?""",
+                (submitted, correct, question["id"]),
+            )
+            next_index = connection.execute(
+                "SELECT MIN(position) FROM practice_round_questions WHERE round_id = ? AND answered_at IS NULL", (round_id,)
+            ).fetchone()[0]
+            if next_index is None:
+                connection.execute("UPDATE practice_rounds SET status = 'complete', current_index = total, completed_at = CURRENT_TIMESTAMP WHERE id = ?", (round_id,))
+            else:
+                connection.execute("UPDATE practice_rounds SET current_index = ? WHERE id = ?", (next_index, round_id))
+            updated_round = connection.execute("SELECT * FROM practice_rounds WHERE id = ?", (round_id,)).fetchone()
+            updated_summary = round_summary(connection, updated_round)
+        new_stickers = reconcile_stickers(user_id) if correct else []
+        return jsonify(
+            correct=correct, correctAnswer=question["answer"], targetPhoneme=question["target_phoneme"],
+            trainingMode=round_row["mode"], choiceExplanations=json.loads(question["choice_explanations"] or "null"),
+            xpAwarded=xp_awarded, newStickers=new_stickers, addedToReview=added_to_review,
+            reviewStatus=review_status, round=updated_summary, stats=stats_for(user_id),
+        )
+
+    @app.get("/api/review-items")
+    def review_items():
+        user_id, error = require_account()
+        if error:
+            return error
+        with db() as connection:
+            rows = connection.execute(
+                """SELECT * FROM review_items WHERE account_id = ?
+                   ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, last_error_at DESC, error_count DESC""", (user_id,)
+            ).fetchall()
+        word_map = {item["id"]: item for item in words()}
+        return jsonify(items=[{
+            "id": row["id"], "wordId": row["word_id"], "word": word_map.get(row["word_id"], {}).get("word", row["word_id"]),
+            "ipa": word_map.get(row["word_id"], {}).get("ipa", ""), "phoneme": row["target_phoneme"], "questionType": row["question_type"],
+            "errorCount": row["error_count"], "consecutiveCorrect": row["consecutive_correct"], "status": row["status"],
+            "lastErrorAt": row["last_error_at"], "masteredAt": row["mastered_at"],
+        } for row in rows])
+
     @app.get("/api/library/phonemes")
     def library_phonemes():
         user_id, error = require_account()
         if error:
             return error
+        validate_phoneme_examples()
         mastery = {item["phoneme"]: item for item in mastery_for(user_id)["detail"]}
+        word_map = {item["word"].lower(): item for item in words()}
         result = []
         for sound in all_phonemes():
-            example = next(word for word in words() if sound in word["phonemes"])
+            example = word_map[phoneme_example(sound).lower()]
             audio = phoneme_audio(sound)
             result.append({"phoneme": sound, "kind": "元音" if sound in VOWELS else "辅音", "example": example["word"],
                            "exampleIpa": example["ipa"], "audioUrl": audio["audioUrl"], "audioType": audio["audioType"],

@@ -1,0 +1,185 @@
+{
+  "generatedAt": "2026-08-01T15:17:22.695763+00:00",
+  "voice": "Daniel",
+  "rate": 155,
+  "format": "PCM M4A, mono, 16-bit",
+  "license": "Generated with macOS system speech synthesis for this local Sound Step deployment only.",
+  "phonemes": {
+    "iː": {
+      "isExemplar": true,
+      "exampleWord": "green"
+    },
+    "ɪ": {
+      "isExemplar": true,
+      "exampleWord": "big"
+    },
+    "e": {
+      "isExemplar": true,
+      "exampleWord": "bed"
+    },
+    "æ": {
+      "isExemplar": true,
+      "exampleWord": "cat"
+    },
+    "ʌ": {
+      "isExemplar": true,
+      "exampleWord": "cup"
+    },
+    "ɒ": {
+      "isExemplar": true,
+      "exampleWord": "box"
+    },
+    "uː": {
+      "isExemplar": true,
+      "exampleWord": "blue"
+    },
+    "ʊ": {
+      "isExemplar": true,
+      "exampleWord": "book"
+    },
+    "ɑː": {
+      "isExemplar": true,
+      "exampleWord": "car"
+    },
+    "ɔː": {
+      "isExemplar": true,
+      "exampleWord": "ball"
+    },
+    "ɜː": {
+      "isExemplar": true,
+      "exampleWord": "girl"
+    },
+    "ə": {
+      "isExemplar": true,
+      "exampleWord": "about"
+    },
+    "eɪ": {
+      "isExemplar": true,
+      "exampleWord": "cake"
+    },
+    "aɪ": {
+      "isExemplar": true,
+      "exampleWord": "bike"
+    },
+    "ɔɪ": {
+      "isExemplar": true,
+      "exampleWord": "toy"
+    },
+    "aʊ": {
+      "isExemplar": true,
+      "exampleWord": "house"
+    },
+    "əʊ": {
+      "isExemplar": true,
+      "exampleWord": "go"
+    },
+    "ɪə": {
+      "isExemplar": true,
+      "exampleWord": "ear"
+    },
+    "eə": {
+      "isExemplar": true,
+      "exampleWord": "air"
+    },
+    "ʊə": {
+      "isExemplar": true,
+      "exampleWord": "during"
+    },
+    "b": {
+      "isExemplar": true,
+      "exampleWord": "boy"
+    },
+    "d": {
+      "isExemplar": true,
+      "exampleWord": "dog"
+    },
+    "dʒ": {
+      "isExemplar": true,
+      "exampleWord": "jump"
+    },
+    "f": {
+      "isExemplar": true,
+      "exampleWord": "fish"
+    },
+    "h": {
+      "isExemplar": true,
+      "exampleWord": "hat"
+    },
+    "j": {
+      "isExemplar": true,
+      "exampleWord": "yes"
+    },
+    "k": {
+      "isExemplar": true,
+      "exampleWord": "cat"
+    },
+    "l": {
+      "isExemplar": true,
+      "exampleWord": "leg"
+    },
+    "m": {
+      "isExemplar": true,
+      "exampleWord": "man"
+    },
+    "n": {
+      "isExemplar": true,
+      "exampleWord": "nose"
+    },
+    "p": {
+      "isExemplar": true,
+      "exampleWord": "pen"
+    },
+    "r": {
+      "isExemplar": true,
+      "exampleWord": "red"
+    },
+    "s": {
+      "isExemplar": true,
+      "exampleWord": "sun"
+    },
+    "t": {
+      "isExemplar": true,
+      "exampleWord": "ten"
+    },
+    "tʃ": {
+      "isExemplar": true,
+      "exampleWord": "chair"
+    },
+    "v": {
+      "isExemplar": true,
+      "exampleWord": "advice"
+    },
+    "w": {
+      "isExemplar": true,
+      "exampleWord": "we"
+    },
+    "z": {
+      "isExemplar": true,
+      "exampleWord": "zoo"
+    },
+    "ð": {
+      "isExemplar": true,
+      "exampleWord": "this"
+    },
+    "ŋ": {
+      "isExemplar": true,
+      "exampleWord": "sing"
+    },
+    "ɡ": {
+      "isExemplar": true,
+      "exampleWord": "go"
+    },
+    "ʃ": {
+      "isExemplar": true,
+      "exampleWord": "ship"
+    },
+    "ʒ": {
+      "isExemplar": true,
+      "exampleWord": "usually"
+    },
+    "θ": {
+      "isExemplar": true,
+      "exampleWord": "three"
+    }
+  }
+}
