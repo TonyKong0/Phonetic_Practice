@@ -36,17 +36,17 @@
         <p class="eyebrow">学习者账户</p>
         <h2>继续练习</h2>
         <label for="login-name">昵称</label>
-        <input id="login-name" list="accounts" maxlength="16" required autocomplete="username" placeholder="例如：小米">
-        <datalist id="accounts"></datalist>
+        <input id="login-name" name="learner-nickname" maxlength="16" required autocomplete="off" placeholder="例如：小米">
         <label for="login-pin">四位 PIN</label>
-        <input id="login-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="current-password" placeholder="输入四位数字">
+        <input id="login-pin" name="learner-access-code" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="one-time-code" placeholder="输入四位数字">
+        <div class="remember-row"><label><input id="remember-nickname" type="checkbox" checked> 在此设备记住昵称</label><button id="forget-nickname" class="text-button" type="button" hidden>忘记昵称</button></div>
         <button class="button button-primary button-wide" type="submit">进入学习首页</button>
         <p id="login-message" class="form-message" aria-live="polite"></p>
         <a class="parent-link" href="/parent">家长或老师入口</a>
       </form>
     </section>
     {% elif page == 'home' %}
-    <section class="home-hero" id="home-summary" aria-live="polite"></section>
+    <section class="home-hero is-loading" id="home-summary" aria-live="polite" aria-busy="true"><div class="skeleton-stack" aria-hidden="true"><span class="skeleton skeleton-short"></span><span class="skeleton skeleton-title"></span><span class="skeleton skeleton-copy"></span></div><span class="skeleton skeleton-ring" aria-hidden="true"></span></section>
     <section class="home-actions" aria-label="学习入口">
       <a class="action-card action-card--course" href="#course" id="continue-course"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h5"/></svg></span><span><strong>继续课程</strong><small>10 天音标训练</small></span><span class="arrow" aria-hidden="true">›</span></a>
       <a class="action-card" href="/practice/free"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 4v6m10-6v6M6 17l3 3 9-9"/></svg></span><span><strong>自由训练</strong><small>补充词库随机练</small></span><span class="arrow" aria-hidden="true">›</span></a>
@@ -54,23 +54,23 @@
       <a class="action-card" href="/library"><span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span><span><strong>音素与词库</strong><small>44 个音素 · 905 个词</small></span><span class="arrow" aria-hidden="true">›</span></a>
     </section>
     <section class="section-heading" id="course"><div><p class="eyebrow">十天课程</p><h2>选择今天的进度</h2></div><p id="course-summary" class="muted"></p></section>
-    <section id="day-grid" class="day-grid" aria-label="每日训练"></section>
-    <section id="day-detail" class="day-detail surface" aria-live="polite"></section>
+    <section id="day-grid" class="day-grid is-loading" aria-label="每日训练" aria-busy="true"><span class="skeleton skeleton-day" aria-hidden="true"></span><span class="skeleton skeleton-day" aria-hidden="true"></span><span class="skeleton skeleton-day" aria-hidden="true"></span><span class="skeleton skeleton-day" aria-hidden="true"></span><span class="skeleton skeleton-day" aria-hidden="true"></span></section>
+    <section id="day-detail" class="day-detail surface is-loading" aria-live="polite" aria-busy="true"><div class="skeleton-stack" aria-hidden="true"><span class="skeleton skeleton-short"></span><span class="skeleton skeleton-title"></span><span class="skeleton skeleton-copy"></span></div></section>
     {% elif page == 'practice' %}
     <section class="practice-shell" aria-live="polite">
-      <div class="practice-top"><button id="practice-exit" class="back-link" type="button">‹ 返回学习首页</button><div id="practice-progress" class="practice-progress"></div></div>
-      <div class="progress-track" aria-hidden="true"><span id="progress-fill"></span></div>
-      <article id="question-panel" class="surface question-panel" aria-live="polite"></article>
+      <div class="practice-top"><button id="practice-exit" class="back-link" type="button">‹ 返回学习首页</button><div id="practice-progress" class="practice-progress">正在恢复进度…</div></div>
+      <div id="progress-track" class="progress-track progress-segments" role="progressbar" aria-label="练习进度" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"></div>
+      <article id="question-panel" class="surface question-panel is-loading" aria-live="polite" aria-busy="true"><div class="question-skeleton" aria-hidden="true"><span class="skeleton skeleton-short"></span><span class="skeleton skeleton-title"></span><span class="skeleton skeleton-choice"></span><span class="skeleton skeleton-choice"></span><span class="skeleton skeleton-choice"></span></div></article>
     </section>
     {% elif page == 'review' %}
     <section class="page-heading"><div><p class="eyebrow">错题巩固</p><h1>把薄弱点练扎实</h1><p>每次 5 题。连续答对两次，一道错题就会成为已巩固的收获。</p></div></section>
-    <section id="review-summary" class="review-summary surface" aria-live="polite"></section>
+    <section id="review-summary" class="review-summary surface is-loading" aria-live="polite" aria-busy="true"><div class="skeleton-stack" aria-hidden="true"><span class="skeleton skeleton-short"></span><span class="skeleton skeleton-title"></span><span class="skeleton skeleton-copy"></span></div></section>
     <section class="section-heading"><div><p class="eyebrow">我的错题本</p><h2>巩固进度</h2></div><p id="review-count" class="muted"></p></section>
-    <section id="review-list" class="review-list" aria-label="错题巩固列表"></section>
+    <section id="review-list" class="review-list is-loading" aria-label="错题巩固列表" aria-busy="true"><span class="skeleton skeleton-row" aria-hidden="true"></span><span class="skeleton skeleton-row" aria-hidden="true"></span><span class="skeleton skeleton-row" aria-hidden="true"></span></section>
     {% elif page == 'library' %}
     <section class="page-heading"><div><p class="eyebrow">学习参考</p><h1>音素与词库</h1><p>听一听、看一看，认识课本里的每个声音和单词。</p><button id="audio-attributions-open" class="text-button" type="button">音频来源与许可</button></div></section>
     <div class="tabs" role="tablist" aria-label="学习参考类型"><button class="tab active" role="tab" aria-selected="true" data-library-tab="phonemes">44 个音素</button><button class="tab" role="tab" aria-selected="false" data-library-tab="words">905 个词</button></div>
-    <section id="phoneme-library" class="library-panel" role="tabpanel"></section>
+    <section id="phoneme-library" class="library-panel phoneme-grid is-loading" role="tabpanel" aria-busy="true"><span class="skeleton skeleton-phoneme" aria-hidden="true"></span><span class="skeleton skeleton-phoneme" aria-hidden="true"></span><span class="skeleton skeleton-phoneme" aria-hidden="true"></span><span class="skeleton skeleton-phoneme" aria-hidden="true"></span><span class="skeleton skeleton-phoneme" aria-hidden="true"></span></section>
     <section id="word-library" class="library-panel" role="tabpanel" hidden>
       <form id="word-filters" class="filter-row"><label class="sr-only" for="word-search">搜索词库</label><input id="word-search" placeholder="搜索单词、音标或中文释义"><select id="word-grade" aria-label="按年级筛选"><option value="">所有年级</option><option value="3">三年级</option><option value="4">四年级</option><option value="5">五年级</option><option value="6">六年级</option></select><select id="word-phoneme" aria-label="按音素筛选"><option value="">所有音素</option></select><button class="button button-secondary" type="submit">查询</button></form>
       <p id="word-count" class="muted"></p><div id="word-results" class="word-results"></div><nav id="word-pagination" class="pagination" aria-label="词库分页"></nav>
@@ -80,13 +80,13 @@
     </dialog>
     {% elif page == 'rewards' %}
     <section class="page-heading"><div><p class="eyebrow">我的成长</p><h1>把每一步收藏起来</h1><p>答对、坚持和掌握新音素，都会留下成长记录。</p></div></section>
-    <section id="reward-summary" class="reward-summary" aria-live="polite"></section>
+    <section id="reward-summary" class="reward-summary is-loading" aria-live="polite" aria-busy="true"><span class="skeleton skeleton-stat" aria-hidden="true"></span><span class="skeleton skeleton-stat" aria-hidden="true"></span><span class="skeleton skeleton-stat" aria-hidden="true"></span><span class="skeleton skeleton-stat" aria-hidden="true"></span></section>
     <section class="section-heading"><div><p class="eyebrow">贴纸册</p><h2>我的贴纸</h2></div><p id="sticker-count" class="muted"></p></section>
     <section id="sticker-grid" class="sticker-grid" aria-label="已收集贴纸"></section>
     <section class="section-heading"><div><p class="eyebrow">音素地图</p><h2>掌握程度</h2></div></section><section id="mastery-grid" class="mastery-grid"></section>
     {% elif page == 'parent' %}
     <section class="page-heading parent-heading"><div><p class="eyebrow">仅家长或老师使用</p><h1>家长/老师管理中心</h1><p>查看学习进度、管理学习者账户，并集中处理本机保存的反馈。</p></div></section>
-    <section id="parent-panel" aria-live="polite"></section>
+    <section id="parent-panel" class="is-loading" aria-live="polite" aria-busy="true"><div class="skeleton skeleton-panel" aria-hidden="true"></div></section>
     {% endif %}
   </main>
 
@@ -100,13 +100,14 @@
   </nav>
   {% endif %}
   <div id="toast-region" class="toast-region" aria-live="polite" aria-relevant="additions"></div>
+  <div id="network-status" class="network-status" role="status" aria-live="polite" hidden></div>
   {% if page == 'practice' %}
   <dialog id="practice-exit-dialog" class="feedback-dialog practice-exit-dialog" aria-labelledby="practice-exit-title">
     <section><div class="dialog-heading"><div><p class="eyebrow">已自动保存</p><h2 id="practice-exit-title">进度已经记住了</h2></div><button class="icon-button" type="button" data-practice-exit-close aria-label="关闭退出提示并继续练习">×</button></div><p class="muted">下次进入这个练习入口，会从当前题继续。现在先离开吗？</p><div class="dialog-actions"><button class="button button-secondary" type="button" data-practice-exit-close>继续本题</button><a class="button button-primary" href="/home" data-practice-exit-confirm>先退出</a></div></section>
   </dialog>
   {% endif %}
   {% if page != 'parent' %}
-  <button id="feedback-open" class="feedback-launch" type="button" aria-haspopup="dialog">
+  <button id="feedback-open" class="feedback-launch" type="button" aria-haspopup="dialog" aria-label="提交反馈">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v11H9l-4 4V4zm3 4h6m-6 3h4"/></svg><span>反馈</span>
   </button>
   <dialog id="feedback-dialog" class="feedback-dialog" aria-labelledby="feedback-title">
@@ -124,6 +125,7 @@
     </form>
   </dialog>
   {% endif %}
+  {% if page == 'practice' %}<script src="/static/vendor/canvas-confetti.browser.js"></script>{% endif %}
   <script src="/static/app.js"></script>
 </body>
 </html>

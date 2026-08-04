@@ -7,12 +7,69 @@ const create = (tag, className, text) => {
   return element;
 };
 const icon = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+class RequestError extends Error {
+  constructor(message, options = {}) {
+    super(message); this.name = "RequestError"; Object.assign(this, options);
+  }
+}
 const request = async (url, options = {}) => {
-  const response = await fetch(url, { headers: { "Content-Type": "application/json" }, ...options });
-  if (response.status === 204) return null;
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "操作没有完成，请重试。");
-  return data;
+  const method = (options.method || "GET").toUpperCase();
+  const attempts = method === "GET" ? 2 : 1;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const controller = new AbortController();
+    const externalSignal = options.signal;
+    const forwardAbort = () => controller.abort();
+    externalSignal?.addEventListener("abort", forwardAbort, { once: true });
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 8000);
+    try {
+      const response = await fetch(url, {
+        ...options,
+        signal: controller.signal,
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+      });
+      if (response.status === 204) return null;
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const retryable = [502, 503, 504].includes(response.status);
+        const error = new RequestError(data.error || "操作没有完成，请重试。", {
+          status: response.status, code: data.code || "http_error", retryable,
+          retryAfter: Number(response.headers.get("Retry-After")) || null, data,
+        });
+        if (response.status === 401 && page !== "login") location.assign("/");
+        if (attempt + 1 < attempts && retryable) { await wait(400); continue; }
+        throw error;
+      }
+      return data;
+    } catch (error) {
+      if (externalSignal?.aborted) throw new RequestError("请求已取消。", { code: "aborted" });
+      const normalized = error instanceof RequestError ? error : new RequestError(
+        timedOut ? "连接超时，请检查网络后重试。" : "无法连接服务器，请检查网络后重试。",
+        { code: timedOut ? "timeout" : "network_error", retryable: true },
+      );
+      if (attempt + 1 < attempts && normalized.retryable) { await wait(400); continue; }
+      throw normalized;
+    } finally {
+      clearTimeout(timer);
+      externalSignal?.removeEventListener("abort", forwardAbort);
+    }
+  }
+  throw new RequestError("操作没有完成，请重试。", { code: "unknown" });
+};
+
+const clearLoading = (element) => {
+  if (!element) return;
+  element.classList.remove("is-loading"); element.setAttribute("aria-busy", "false");
+};
+const renderErrorState = (host, error, retry, title = "暂时无法加载") => {
+  if (!host) return;
+  clearLoading(host); host.replaceChildren();
+  const state = create("section", "error-state"); state.setAttribute("role", "alert");
+  const symbol = create("span", "error-state-icon"); symbol.innerHTML = icon("M12 4v9m0 4h.01M4 20h16L12 4 4 20z");
+  state.append(symbol, create("strong", "", title), create("p", "", error.message || "请稍后重试。"));
+  if (retry) { const button = create("button", "button button-primary", "重新加载"); button.type = "button"; button.addEventListener("click", retry); state.append(button); }
+  host.append(state);
 };
 
 let activeAudio = null;
@@ -85,10 +142,21 @@ async function refreshAccountBar() {
   copy.append(create("strong", "", stats.nickname), create("small", "", `${stats.title} · Lv${stats.level}`));
   profile.append(avatar, copy);
   const meter = create("span", "header-xp");
+  meter.id = "header-xp";
   meter.textContent = `${stats.xp} XP`;
   const logout = create("button", "logout-button", "退出");
   logout.type = "button";
-  logout.addEventListener("click", async () => { await request("/api/logout", { method: "POST" }); location.assign("/"); });
+  logout.addEventListener("click", async () => {
+    logout.disabled = true;
+    cancelSequence(); preloadCache.clear();
+    try {
+      await request("/api/logout", { method: "POST" });
+      location.assign("/");
+    } catch (error) {
+      toast(error.message, "error");
+      logout.disabled = false;
+    }
+  });
   bar.append(profile, meter, logout);
   return stats;
 }
@@ -99,14 +167,26 @@ function setNavState() {
 }
 
 async function initLogin() {
-  const names = await request("/api/accounts");
-  $("#accounts").replaceChildren(...names.map((name) => Object.assign(document.createElement("option"), { value: name })));
+  const nameInput = $("#login-name");
+  const remember = $("#remember-nickname");
+  const forget = $("#forget-nickname");
+  let remembered = "";
+  try { remembered = localStorage.getItem("sound-step:last-nickname") || ""; } catch (_) { remember.checked = false; }
+  if (remembered) { nameInput.value = remembered; forget.hidden = false; }
+  forget.addEventListener("click", () => {
+    try { localStorage.removeItem("sound-step:last-nickname"); } catch (_) {}
+    nameInput.value = ""; remember.checked = false; forget.hidden = true; nameInput.focus();
+  });
   $("#login-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const button = event.currentTarget.querySelector("button");
     button.disabled = true; button.textContent = "正在进入…";
     try {
       await request("/api/login", { method: "POST", body: JSON.stringify({ nickname: $("#login-name").value, pin: $("#login-pin").value }) });
+      try {
+        if (remember.checked) localStorage.setItem("sound-step:last-nickname", nameInput.value.trim());
+        else localStorage.removeItem("sound-step:last-nickname");
+      } catch (_) {}
       location.assign("/home");
     } catch (error) { $("#login-message").textContent = error.message; toast(error.message, "error"); }
     finally { button.disabled = false; button.textContent = "进入学习首页"; }
@@ -123,7 +203,7 @@ function statCard(label, value, detail = "") {
 async function initHome() {
   const [stats, plan, overview] = await Promise.all([refreshAccountBar(), request("/api/days"), request("/api/practice/overview")]);
   const summary = $("#home-summary");
-  summary.replaceChildren();
+  summary.replaceChildren(); clearLoading(summary);
   const copy = create("div", "hero-copy");
   copy.append(create("p", "eyebrow", `你好，${stats.nickname}`), create("h1", "", stats.completedDays ? "今天再走一步吧。" : "从第一步开始吧。"),
               create("p", "", stats.weakPhonemes.length ? `先留意 /${stats.weakPhonemes.join("/ · /")}/ 这些声音。` : "完成练习后，这里会帮你找到需要多听几次的声音。"));
@@ -133,35 +213,58 @@ async function initHome() {
   ring.innerHTML = `<strong>${stats.masteredPhonemes.length}</strong><span>/ 44 音素</span>`;
   summary.append(copy, ring);
   $("#course-summary").textContent = `${plan.meta.sourceWordCount} 个教材词 · 已掌握 ${stats.masteredPhonemes.length} 个音素`;
-  const activeDaily = overview.activeRounds.daily;
+  const activeDaily = overview.activeRounds.daily || [];
+  const activeByDay = new Map(activeDaily.map((round) => [round.day, round]));
   const activeFree = overview.activeRounds.free;
   $("#review-entry-copy").textContent = overview.pendingReviewCount ? `有 ${overview.pendingReviewCount} 道待巩固` : "把薄弱点练扎实";
   const freeEntry = document.querySelector('.home-actions a[href="/practice/free"] small');
   if (activeFree && freeEntry) freeEntry.textContent = `继续第 ${activeFree.currentIndex + 1} / ${activeFree.total} 题`;
   const grid = $("#day-grid");
   grid.replaceChildren(...plan.days.map((day) => {
-    const link = create("a", "day-card");
-    link.href = `/practice/daily/${day.day}`;
-    if (day.completedCount === day.questionCount) link.classList.add("complete");
-    link.innerHTML = `<span>第 ${String(day.day).padStart(2, "0")} 天</span><strong>${day.completedCount}/${day.questionCount}</strong><small>${day.completedCount === day.questionCount ? "已完成" : day.completedCount ? "继续" : "开始"}</small>`;
-    link.addEventListener("focus", () => renderDayDetail(day));
-    link.addEventListener("mouseenter", () => renderDayDetail(day));
-    return link;
+    const node = create(day.unlocked ? "a" : "button", `day-card day-node ${day.status}`);
+    if (day.unlocked) node.href = `/practice/daily/${day.day}`;
+    else { node.type = "button"; node.setAttribute("aria-disabled", "true"); node.addEventListener("click", () => toast(day.lockedReason || "请先完成前面的课程。", "warning")); }
+    if (day.day === plan.recommendedDay) node.setAttribute("aria-current", "step");
+    const marker = create("span", "day-node-marker");
+    marker.innerHTML = icon(day.status === "completed" ? "m5 12 4 4 10-10" : day.status === "locked" ? "M7 11V8a5 5 0 0 1 10 0v3m-11 0h12v9H6z" : "m9 6 7 6-7 6z");
+    const statusText = day.status === "completed" ? "已完成" : day.status === "in_progress" ? "继续闯关" : day.status === "locked" ? "尚未解锁" : "可以开始";
+    node.append(marker, create("span", "day-node-label", `第 ${String(day.day).padStart(2, "0")} 天`), create("strong", "", `${day.completedCount}/${day.questionCount}`), create("small", "", statusText));
+    node.addEventListener("focus", () => renderDayDetail(day));
+    node.addEventListener("mouseenter", () => renderDayDetail(day));
+    return node;
   }));
-  const next = activeDaily ? plan.days.find((day) => day.day === activeDaily.day) : plan.days.find((day) => day.completedCount < day.questionCount) || plan.days.at(-1);
+  clearLoading(grid);
+  const next = plan.days.find((day) => day.day === plan.recommendedDay) || plan.days[0];
   renderDayDetail(next);
   $("#continue-course").href = `/practice/daily/${next.day}`;
+  const continueCopy = $("#continue-course small");
+  if (continueCopy) continueCopy.textContent = next.status === "in_progress" ? `继续第 ${next.day} 天 · 第 ${(next.resumeIndex ?? 0) + 1} 题` : next.completed ? "十天课程已完成" : `从第 ${next.day} 天开始`;
+
+  const lockedDay = Number(new URLSearchParams(location.search).get("lockedDay"));
+  if (lockedDay) {
+    const locked = plan.days.find((day) => day.day === lockedDay);
+    toast(locked?.lockedReason || "请先完成前面的课程。", "warning");
+    history.replaceState({}, "", "/home");
+  }
 
   function renderDayDetail(day) {
     const detail = $("#day-detail");
-    detail.replaceChildren();
+    detail.replaceChildren(); clearLoading(detail);
     const info = create("div");
-    const current = activeDaily?.day === day.day ? activeDaily.currentIndex : day.completedCount;
-    info.append(create("p", "eyebrow", `第 ${String(day.day).padStart(2, "0")} 天`), create("h3", "", day.completedCount === day.questionCount ? "今天的训练已经完成" : "辨音、选词和填空"), create("p", "muted", `已完成 ${current} / ${day.questionCount} 题`));
+    const active = activeByDay.get(day.day);
+    const current = active?.currentIndex ?? day.resumeIndex ?? day.completedCount;
+    const heading = day.completed ? "这一关已经完成" : day.status === "locked" ? "前面的关卡还没完成" : "辨音、选词和填空";
+    info.append(create("p", "eyebrow", `第 ${String(day.day).padStart(2, "0")} 天`), create("h3", "", heading), create("p", "muted", day.status === "locked" ? day.lockedReason : `已完成 ${current} / ${day.questionCount} 题`));
     const facts = create("div", "type-facts");
     ["辨音 8", "选词 8", "填空 8"].forEach((text) => facts.append(create("span", "", text)));
-    const start = create("a", "button button-primary", activeDaily?.day === day.day || day.completedCount ? "继续训练" : "开始训练");
-    start.href = `/practice/daily/${day.day}`;
+    const start = create(day.unlocked ? "a" : "button", day.unlocked ? "button button-primary" : "button button-secondary");
+    if (day.unlocked) {
+      start.href = `/practice/daily/${day.day}`;
+      start.textContent = day.completed ? "再练一次" : day.status === "in_progress" ? `继续第 ${current + 1} 题` : "开始闯关";
+    } else {
+      start.type = "button"; start.textContent = "尚未解锁"; start.setAttribute("aria-disabled", "true");
+      start.addEventListener("click", () => toast(day.lockedReason, "warning"));
+    }
     detail.append(info, facts, start);
   }
 }
@@ -169,7 +272,7 @@ async function initHome() {
 async function initReview() {
   const [stats, overview, review] = await Promise.all([refreshAccountBar(), request("/api/practice/overview"), request("/api/review-items")]);
   const summary = $("#review-summary");
-  summary.replaceChildren();
+  summary.replaceChildren(); clearLoading(summary);
   const heading = create("div");
   heading.append(create("p", "eyebrow", "待巩固"), create("h2", "", overview.pendingReviewCount ? `还有 ${overview.pendingReviewCount} 道需要再听一听` : "目前没有待巩固的错题"), create("p", "muted", overview.pendingReviewCount ? "连续答对两次即可归档为已巩固；本周期第一次答对可获得 +5 XP。" : "继续每日课程或自由训练，错题会自动来到这里。"));
   summary.append(heading);
@@ -178,7 +281,7 @@ async function initReview() {
     start.href = "/practice/review"; summary.append(start);
   }
   $("#review-count").textContent = `待巩固 ${overview.pendingReviewCount} · 已归档 ${review.items.filter((item) => item.status === "mastered").length}`;
-  const list = $("#review-list"); list.replaceChildren();
+  const list = $("#review-list"); list.replaceChildren(); clearLoading(list);
   if (!review.items.length) { list.append(create("p", "empty-state", "错题本还是空的。练习时答错的题会自动加入这里。")); return; }
   review.items.forEach((item) => {
     const card = create("article", `review-item ${item.status}`);
@@ -193,29 +296,62 @@ async function initPractice() {
   await refreshAccountBar();
   const mode = document.body.dataset.mode;
   const day = Number(document.body.dataset.day);
-  const state = { mode, day, round: null, question: null, submitted: false };
+  const state = { mode, day, round: null, question: null, submitted: false, justCompleted: false, newStickers: [] };
   const audioUrlsFor = (question) => [...new Set([
     question.audioUrl, question.phonemeAudioUrl, ...(question.choices || []).map((choice) => choice.audioUrl),
   ].filter(Boolean))];
   const preloadQuestion = (question) => {
     const urls = audioUrlsFor(question);
     if (!urls.length) return;
-    const notice = toast("正在准备这一题的发音…", "progress", { persistent: true });
+    let notice = null;
+    const noticeTimer = setTimeout(() => { notice = toast("正在准备这一题的发音…", "progress", { persistent: true }); }, 350);
     Promise.allSettled(urls.map(preloadAudio)).then((results) => {
-      notice.close();
+      clearTimeout(noticeTimer); notice?.close();
       if (results.some((result) => result.status === "rejected")) {
         toast("部分音频暂时无法预加载，点击播放时会再次尝试。", "warning");
       }
     });
   };
-  const loading = toast("正在恢复你的练习进度…", "loading", { persistent: true });
+  let loading = null;
+  const loadingTimer = setTimeout(() => { loading = toast("正在恢复你的练习进度…", "loading", { persistent: true }); }, 400);
   try {
     const response = await request("/api/practice/rounds", { method: "POST", body: JSON.stringify({ mode, day: mode === "daily" ? day : undefined }) });
     state.round = response.round;
     state.mode = response.round.mode;
     state.day = response.round.day || day;
     if (response.resumed) toast("已恢复上次保存的练习。", "success");
-  } finally { loading.close(); }
+  } finally { clearTimeout(loadingTimer); loading?.close(); }
+  const labelForRound = () => state.mode === "daily" ? `第 ${state.day} 天` : state.mode === "review" ? "错题巩固" : "自由训练";
+  const renderProgress = () => {
+    const track = $("#progress-track");
+    const completed = state.round.status === "complete" ? state.round.total : state.round.currentIndex;
+    track.replaceChildren(...Array.from({ length: state.round.total }, (_, index) => {
+      const segment = create("span", "progress-segment");
+      if (index < completed) segment.classList.add("complete");
+      else if (index === completed && state.round.status === "active") segment.classList.add("current");
+      if (state.mode === "daily" && [7, 15, 23].includes(index)) segment.classList.add("checkpoint");
+      segment.setAttribute("aria-hidden", "true");
+      return segment;
+    }));
+    track.setAttribute("aria-valuemax", String(state.round.total));
+    track.setAttribute("aria-valuenow", String(completed));
+    track.setAttribute("aria-valuetext", `已完成 ${completed} / ${state.round.total} 题`);
+    $("#practice-progress").textContent = state.round.status === "complete" ? `${labelForRound()} · 已完成` : `${labelForRound()} · ${state.round.currentIndex + 1} / ${state.round.total}`;
+  };
+  const animateXp = (amount, source, totalXp) => {
+    const meter = $("#header-xp");
+    if (!amount || !meter) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || !source?.getBoundingClientRect) { meter.textContent = `${totalXp} XP`; return; }
+    const start = source.getBoundingClientRect(); const end = meter.getBoundingClientRect();
+    const token = create("span", "xp-flight", `+${amount} XP`); document.body.append(token);
+    token.style.left = `${start.left + start.width / 2}px`; token.style.top = `${start.top}px`;
+    token.animate([
+      { transform: "translate(-50%, 0) scale(.85)", opacity: 0 },
+      { transform: "translate(-50%, -18px) scale(1)", opacity: 1, offset: .25 },
+      { transform: `translate(${end.left - start.left}px, ${end.top - start.top}px) scale(.65)`, opacity: 0 },
+    ], { duration: 650, easing: "cubic-bezier(.2,.8,.2,1)" }).finished.finally(() => { token.remove(); meter.textContent = `${totalXp} XP`; meter.classList.add("xp-bump"); setTimeout(() => meter.classList.remove("xp-bump"), 260); });
+  };
   const load = async () => {
     cancelSequence();
     if (state.round.status !== "active") { renderRoundComplete(); return; }
@@ -223,9 +359,7 @@ async function initPractice() {
     const question = state.round.question;
     if (!question) { renderRoundComplete(); return; }
     state.question = question; state.submitted = false;
-    const label = state.mode === "daily" ? `第 ${state.day} 天` : state.mode === "review" ? "错题巩固" : "自由训练";
-    $("#practice-progress").textContent = `${label} · ${state.round.currentIndex + 1} / ${state.round.total}`;
-    $("#progress-fill").style.width = `${state.round.currentIndex / state.round.total * 100}%`;
+    renderProgress();
     renderQuestion(question);
     preloadQuestion(question);
     setTimeout(() => autoPlay(question), 120);
@@ -233,6 +367,7 @@ async function initPractice() {
   const renderQuestion = (question) => {
     const panel = $("#question-panel");
     panel.className = "surface question-panel";
+    panel.setAttribute("aria-busy", "false");
     panel.replaceChildren();
     const kind = question.type === "odd_one_out" ? "辨音题 · 三选一" : question.type === "phoneme_to_word" ? "音标选词 · 三选一" : question.direction === "ipa_to_word" ? "看音标写单词" : "看单词写音标";
     panel.append(create("p", "eyebrow", kind), create("h1", "question-prompt", question.prompt));
@@ -343,9 +478,16 @@ async function initPractice() {
       if (selected) selected.classList.add(result.correct ? "correct" : "wrong");
       renderFeedback(result);
     } catch (error) {
+      if (["timeout", "network_error"].includes(error.code)) {
+        try {
+          const reconciled = (await request(`/api/practice/rounds/${state.round.id}`)).round;
+          if (reconciled.status !== "active" || !reconciled.question || reconciled.question.id !== state.question.id) {
+            state.round = reconciled; state.justCompleted = reconciled.status === "complete";
+            toast("答案已经保存，进度已恢复。", "success"); await load(); return;
+          }
+        } catch (_) {}
+      }
       toast(error.message, "error");
-      state.round = (await request(`/api/practice/rounds/${state.round.id}`)).round;
-      if (!state.round.question || state.round.question.id !== state.question.id) { await load(); return; }
       state.submitted = false;
       $("#question-panel").querySelectorAll("button, input").forEach((item) => { item.disabled = false; });
     }
@@ -367,22 +509,42 @@ async function initPractice() {
       explanation.append(items);
       feedback.append(explanation);
     }
-    state.round = result.round;
-    const next = create("button", "button button-primary", state.round.status === "complete" ? "完成本轮" : "下一题");
+    state.round = result.round; state.justCompleted = state.round.status === "complete";
+    state.newStickers.push(...result.newStickers.filter((item) => !state.newStickers.some((known) => known.id === item.id)));
+    renderProgress();
+    const next = create("button", "button button-primary", state.round.status === "complete" ? "查看本轮结算" : "下一题");
     next.type = "button"; next.addEventListener("click", () => load()); feedback.append(next);
     panel.append(feedback); next.focus();
+    animateXp(result.xpAwarded, feedback, result.stats.xp);
     if (result.newStickers.length) toast(`获得新贴纸：${result.newStickers.map((item) => item.title).join("、")}`);
   };
   const renderRoundComplete = () => {
     const panel = $("#question-panel"); panel.className = "surface question-panel round-complete"; panel.replaceChildren();
+    panel.setAttribute("aria-busy", "false"); renderProgress();
     const heading = state.mode === "daily" ? "今天的训练完成了！" : state.mode === "review" ? "这一轮巩固完成了！" : "这一轮自由训练完成了！";
-    const description = state.mode === "review" ? "做得很好，薄弱点正在变成稳定的声音记忆。" : "休息一下，明天再回来听一听新的声音。";
-    panel.innerHTML = `${icon("m5 12 4 4 10-10")}<p class="eyebrow">本轮完成</p><h1>${heading}</h1><p>${description}</p>`;
+    const description = state.mode === "review" ? "薄弱点正在变成稳定的声音记忆。" : state.mode === "free" ? "十道补充训练已经记入成长记录。" : "这一关已经通过，下一段声音旅程准备好了。";
+    const badge = create("span", "completion-badge"); badge.innerHTML = icon("m5 12 4 4 10-10");
+    const title = create("h1", "", heading); title.tabIndex = -1;
+    panel.append(badge, create("p", "eyebrow", "本轮完成"), title, create("p", "", description));
+    const completion = state.round.completion;
+    if (completion) {
+      const results = create("div", "settlement-grid");
+      results.append(statCard("正确率", `${completion.accuracy}%`, `${completion.correctCount} / ${completion.total} 题`), statCard("本轮经验", `+${completion.xpEarned} XP`, `累计 ${completion.totalXp} XP`), statCard("待巩固", String(completion.pendingReviewCount), completion.pendingReviewCount ? "错题已自动收好" : "本轮没有新负担"));
+      panel.append(results);
+    }
+    if (state.newStickers.length) panel.append(create("p", "completion-stickers", `新贴纸：${state.newStickers.map((item) => item.title).join("、")}`));
     const actions = create("div", "complete-actions");
     const home = create("a", "button button-secondary", "回学习首页"); home.href = "/home"; actions.append(home);
     if (state.mode === "free") { const again = create("a", "button button-primary", "再练 10 题"); again.href = "/practice/free"; actions.append(again); }
     if (state.mode === "review") { const again = create("a", "button button-primary", "再巩固 5 题"); again.href = "/review"; actions.append(again); }
+    if (state.mode === "daily" && completion?.nextDayUnlocked) { const nextDay = create("a", "button button-primary", `进入第 ${completion.nextDay} 天`); nextDay.href = `/practice/daily/${completion.nextDay}`; actions.append(nextDay); }
     panel.append(actions);
+    title.focus();
+    if (state.mode === "daily" && state.justCompleted && typeof window.confetti === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      window.confetti({ particleCount: 70, spread: 62, startVelocity: 42, origin: { x: .2, y: .72 }, colors: ["#2563eb", "#16a36a", "#f4a51c", "#ef5b75"] });
+      window.confetti({ particleCount: 70, spread: 62, startVelocity: 42, origin: { x: .8, y: .72 }, colors: ["#2563eb", "#16a36a", "#f4a51c", "#ef5b75"] });
+      state.justCompleted = false;
+    }
   };
   const exitDialog = $("#practice-exit-dialog");
   const exitLink = exitDialog?.querySelector("[data-practice-exit-confirm]");
@@ -410,7 +572,7 @@ async function initLibrary() {
   const select = $("#word-phoneme");
   phonemes.forEach((item) => select.append(Object.assign(document.createElement("option"), { value: item.phoneme, textContent: `/${item.phoneme}/` })));
   const renderPhonemes = () => {
-    const container = $("#phoneme-library"); container.replaceChildren();
+    const container = $("#phoneme-library"); container.className = "library-panel"; container.replaceChildren(); clearLoading(container);
     ["元音", "辅音"].forEach((kind) => {
       const section = create("section", "phoneme-group"); section.append(create("h2", "", `${kind} · ${phonemes.filter((item) => item.kind === kind).length} 个`));
       const grid = create("div", "phoneme-grid");
@@ -421,18 +583,30 @@ async function initLibrary() {
       }); section.append(grid); container.append(section);
     });
   };
-  const renderWords = async (pageNumber = 1) => {
+  let wordAbort = null;
+  const wordRow = (item) => {
+    const row = create("article", "word-row"); const main = create("div"); main.append(create("strong", "", item.word), create("span", "ipa", item.ipa), create("span", "meaning", item.meaning));
+    const tags = create("div", "word-tags"); tags.append(create("span", "", ` ${item.grades.map((grade) => `${grade} 年级`).join(" · ")} `), audioButton(item.audioUrl, item.word)); row.append(main, tags); return row;
+  };
+  const renderWords = async (pageNumber = 1, append = false) => {
+    wordAbort?.abort(); wordAbort = new AbortController();
     const params = new URLSearchParams({ q: $("#word-search").value, grade: $("#word-grade").value, phoneme: select.value, page: pageNumber, pageSize: 30 });
-    const data = await request(`/api/library/words?${params}`);
-    $("#word-count").textContent = `找到 ${data.total} 个词条`;
-    const results = $("#word-results"); results.replaceChildren(...data.items.map((item) => {
-      const row = create("article", "word-row"); const main = create("div"); main.append(create("strong", "", item.word), create("span", "ipa", item.ipa), create("span", "meaning", item.meaning));
-      const tags = create("div", "word-tags"); tags.append(create("span", "", ` ${item.grades.map((grade) => `${grade} 年级`).join(" · ")} `), audioButton(item.audioUrl, item.word)); row.append(main, tags); return row;
-    }));
-    const nav = $("#word-pagination"); nav.replaceChildren();
-    const previous = create("button", "button button-secondary", "上一页"); previous.disabled = data.page === 1; previous.addEventListener("click", () => renderWords(data.page - 1));
-    const next = create("button", "button button-secondary", "下一页"); next.disabled = data.page === data.pages; next.addEventListener("click", () => renderWords(data.page + 1));
-    nav.append(previous, create("span", "", `第 ${data.page} / ${data.pages} 页`), next);
+    const results = $("#word-results"); const nav = $("#word-pagination");
+    if (!append) { results.replaceChildren(create("span", "skeleton skeleton-row")); nav.replaceChildren(); }
+    try {
+      const data = await request(`/api/library/words?${params}`, { signal: wordAbort.signal });
+      const rows = data.items.map(wordRow);
+      if (append) results.append(...rows); else results.replaceChildren(...rows);
+      $("#word-count").textContent = `已显示 ${results.children.length} / ${data.total} 个词条`;
+      nav.replaceChildren();
+      if (data.page < data.pages) {
+        const more = create("button", "button button-secondary", `加载更多（还剩 ${data.total - results.children.length} 个）`); more.type = "button";
+        more.addEventListener("click", () => { more.disabled = true; more.textContent = "正在加载…"; renderWords(data.page + 1, true); });
+        nav.append(more);
+      }
+    } catch (error) {
+      if (error.code !== "aborted") renderErrorState(append ? nav : results, error, () => renderWords(pageNumber, append), "词库没有加载完成");
+    }
   };
   renderPhonemes(); renderWords();
   const attributionDialog = $("#audio-attributions-dialog");
@@ -456,7 +630,7 @@ async function initLibrary() {
     } catch (error) { content.replaceChildren(create("p", "form-message", error.message)); }
   });
   attributionDialog.querySelector("[data-audio-attributions-close]").addEventListener("click", () => attributionDialog.close());
-  $("#word-filters").addEventListener("submit", (event) => { event.preventDefault(); renderWords(1); });
+  $("#word-filters").addEventListener("submit", (event) => { event.preventDefault(); renderWords(1, false); });
   document.querySelectorAll("[data-library-tab]").forEach((tab) => tab.addEventListener("click", () => {
     document.querySelectorAll("[data-library-tab]").forEach((item) => { item.classList.toggle("active", item === tab); item.setAttribute("aria-selected", item === tab ? "true" : "false"); });
     const wordTab = tab.dataset.libraryTab === "words"; $("#phoneme-library").hidden = wordTab; $("#word-library").hidden = !wordTab;
@@ -466,7 +640,7 @@ async function initLibrary() {
 async function initRewards() {
   await refreshAccountBar();
   const data = await request("/api/rewards"); const { stats } = data;
-  const summary = $("#reward-summary"); summary.replaceChildren();
+  const summary = $("#reward-summary"); summary.replaceChildren(); clearLoading(summary);
   const progress = stats.nextThreshold ? Math.round((stats.xp - stats.threshold) / (stats.nextThreshold - stats.threshold) * 100) : 100;
   const primary = create("article", "surface level-card"); primary.innerHTML = `<p class="eyebrow">当前称号</p><h2>${stats.title}</h2><strong>${stats.xp} XP</strong><div class="xp-track"><span style="width:${progress}%"></span></div><p>${stats.nextThreshold ? `距离下个称号还差 ${stats.remainingXp} XP` : "已达到最高称号"}</p>`;
   summary.append(primary, statCard("已掌握音素", `${stats.masteredPhonemes.length} / 44`), statCard("累计作答", stats.totalAnswers), statCard("正确率", `${stats.accuracy}%`));
@@ -534,7 +708,7 @@ async function initParent() {
 
   const showLogin = () => {
     panel.className = "parent-layout";
-    panel.replaceChildren();
+    panel.replaceChildren(); clearLoading(panel);
     const intro = create("div");
     intro.append(text("p", "eyebrow", "管理验证"), text("h2", "", "先验证管理 PIN"), text("p", "muted", "验证后可以查看学习进度、管理账户和处理反馈。"));
     const form = create("form", "surface form-card");
@@ -597,12 +771,13 @@ async function initParent() {
     } catch (error) { toast(error.message, "error"); }
   };
 
-  const renderFeedback = async (status = "open") => {
+  const renderFeedback = async (status = "open", pageNumber = 1, append = false) => {
     const host = $("#admin-feedback-list");
-    host.replaceChildren(text("p", "muted", "正在加载反馈…"));
+    host.querySelector(".feedback-load-more")?.remove();
+    if (!append) host.replaceChildren(text("p", "muted", "正在加载反馈…"));
     try {
-      const data = await request("/api/admin/feedback?status=" + status);
-      host.replaceChildren();
+      const data = await request(`/api/admin/feedback?status=${status}&page=${pageNumber}&pageSize=20`);
+      if (!append) host.replaceChildren();
       if (!data.items.length) { host.append(text("p", "empty-state", status === "open" ? "没有待处理反馈。" : "没有符合条件的反馈。")); return; }
       data.items.forEach((item) => {
         const card = create("article", "feedback-item");
@@ -611,12 +786,28 @@ async function initParent() {
         card.append(text("small", "muted", "页面：" + (item.page || "未提供") + " · " + item.status));
         const action = requestButton(item.status === "open" ? "标记已处理" : "恢复为未处理", async () => {
           action.disabled = true;
-          try { await request("/api/admin/feedback/" + item.id, { method: "PATCH", body: JSON.stringify({ status: item.status === "open" ? "resolved" : "open" }) }); toast("反馈状态已更新。", "success"); renderFeedback(status); }
+          try { await request("/api/admin/feedback/" + item.id, { method: "PATCH", body: JSON.stringify({ status: item.status === "open" ? "resolved" : "open" }) }); toast("反馈状态已更新。", "success"); renderFeedback(status, 1, false); }
           catch (error) { toast(error.message, "error"); action.disabled = false; }
         });
         card.append(action); host.append(card);
       });
-    } catch (error) { host.replaceChildren(text("p", "empty-state", error.message)); toast(error.message, "error"); }
+      if (data.hasMore) {
+        const more = requestButton(`加载更多（已显示 ${Math.min(data.page * data.pageSize, data.total)} / ${data.total}）`, () => renderFeedback(status, data.page + 1, true));
+        more.classList.add("feedback-load-more"); host.append(more);
+      }
+    } catch (error) {
+      if (error.status === 403) { showLogin(); return; }
+      if (append) {
+        const retryHost = create("div");
+        host.append(retryHost);
+        renderErrorState(retryHost, error, () => {
+          retryHost.remove();
+          renderFeedback(status, pageNumber, true);
+        }, "更多反馈没有加载完成");
+      } else {
+        renderErrorState(host, error, () => renderFeedback(status, pageNumber, false), "反馈没有加载完成");
+      }
+    }
   };
 
   const renderDashboard = async () => {
@@ -624,7 +815,7 @@ async function initParent() {
     panel.replaceChildren(text("p", "muted", "正在载入管理数据…"));
     try {
       const data = await request("/api/admin/overview");
-      panel.replaceChildren();
+      panel.replaceChildren(); clearLoading(panel);
       const toolbar = create("div", "admin-toolbar surface");
       const title = create("div"); title.append(text("p", "eyebrow", "管理总览"), text("h2", "", data.learners.length + " 位学习者"), text("p", "muted", "待处理反馈 " + data.feedback.open + " 条"));
       const end = requestButton("结束本次管理", async () => { await request("/api/admin/session", { method: "DELETE" }); showLogin(); });
@@ -660,27 +851,55 @@ async function initParent() {
       const heading = create("div"); heading.append(text("div", "eyebrow", "开发者反馈"), text("h2", "", "用户反馈"));
       const controls = create("div", "admin-feedback-controls");
       const filter = create("select"); [["open", "待处理"], ["resolved", "已处理"], ["all", "全部"]].forEach((item) => filter.append(Object.assign(document.createElement("option"), { value: item[0], textContent: item[1] })));
-      filter.addEventListener("change", () => renderFeedback(filter.value));
+      filter.addEventListener("change", () => renderFeedback(filter.value, 1, false));
       const exportLink = create("a", "button button-secondary", "导出 CSV"); exportLink.href = "/api/admin/feedback.csv";
       controls.append(filter, exportLink); feedbackHeading.append(heading, controls);
       feedback.append(feedbackHeading, create("div", "feedback-list", "")); feedback.lastChild.id = "admin-feedback-list";
       panel.append(feedback); renderFeedback();
-    } catch (error) { panel.replaceChildren(text("p", "empty-state", error.message)); toast(error.message, "error"); }
+    } catch (error) {
+      if (error.status === 403) { showLogin(); return; }
+      renderErrorState(panel, error, renderDashboard, "管理数据没有加载完成");
+      toast(error.message, "error");
+    }
   };
 
   try {
     const status = await request("/api/admin/status");
     if (status.verified) renderDashboard(); else showLogin();
-  } catch (error) { panel.replaceChildren(text("p", "empty-state", error.message)); toast(error.message, "error"); }
+  } catch (error) {
+    renderErrorState(panel, error, initParent, "管理中心暂时不可用");
+    toast(error.message, "error");
+  }
 }
 
-const showPageError = (error) => toast(error.message || "页面暂时无法加载，请重试。", "error");
+function initNetworkStatus() {
+  const banner = $("#network-status");
+  if (!banner) return;
+  const update = (offline) => {
+    banner.hidden = !offline;
+    banner.textContent = offline ? "当前没有连接服务器。已保存的练习不会丢失，恢复连接后可重试。" : "连接已恢复，可以继续练习。";
+    if (!offline) setTimeout(() => { banner.hidden = true; }, 2600);
+  };
+  window.addEventListener("offline", () => update(true));
+  window.addEventListener("online", () => update(false));
+  if (navigator.onLine === false) update(true);
+}
+
+const pageHosts = {
+  home: "#home-summary", practice: "#question-panel", review: "#review-summary",
+  library: "#phoneme-library", rewards: "#reward-summary", parent: "#parent-panel",
+};
+const boot = (initializer, hostSelector) => initializer().catch((error) => {
+  renderErrorState($(hostSelector), error, () => boot(initializer, hostSelector));
+  toast(error.message || "页面暂时无法加载，请重试。", "error");
+});
 if (page !== "login" && page !== "parent") setNavState();
-if (page === "login") initLogin().catch(showPageError);
-if (page === "home") initHome().catch(showPageError);
-if (page === "practice") initPractice().catch(showPageError);
-if (page === "review") initReview().catch(showPageError);
-if (page === "library") initLibrary().catch(showPageError);
-if (page === "rewards") initRewards().catch(showPageError);
+initNetworkStatus();
+if (page === "login") boot(initLogin, "#login-message");
+if (page === "home") boot(initHome, pageHosts.home);
+if (page === "practice") boot(initPractice, pageHosts.practice);
+if (page === "review") boot(initReview, pageHosts.review);
+if (page === "library") boot(initLibrary, pageHosts.library);
+if (page === "rewards") boot(initRewards, pageHosts.rewards);
 if (page === "parent") initParent();
 initFeedback();

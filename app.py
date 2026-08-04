@@ -48,6 +48,7 @@ def create_app(test_config=None):
         PHONEME_AUDIO_SOURCES_FILE=str(ROOT / "data" / "phoneme_audio_sources.json"),
         AUDIO_FOLDER=str(ROOT / "static" / "audio"),
         ADMIN_PIN=os.environ.get("PHONICS_ADMIN_PIN", "2468"),
+        MAX_CONTENT_LENGTH=32 * 1024,
     )
     if test_config:
         app.config.update(test_config)
@@ -108,6 +109,7 @@ def create_app(test_config=None):
                     current_index INTEGER NOT NULL DEFAULT 0,
                     total INTEGER NOT NULL,
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TEXT,
                     completed_at TEXT,
                     FOREIGN KEY(account_id) REFERENCES accounts(id)
                 );
@@ -130,6 +132,7 @@ def create_app(test_config=None):
                     answered_at TEXT,
                     selected_answer TEXT,
                     is_correct INTEGER,
+                    xp_awarded INTEGER NOT NULL DEFAULT 0,
                     FOREIGN KEY(round_id) REFERENCES practice_rounds(id),
                     UNIQUE(round_id, position)
                 );
@@ -158,6 +161,18 @@ def create_app(test_config=None):
                 connection.execute("ALTER TABLE attempts ADD COLUMN question_id TEXT")
             if "training_mode" not in columns:
                 connection.execute("ALTER TABLE attempts ADD COLUMN training_mode TEXT NOT NULL DEFAULT 'legacy'")
+            round_columns = table_columns(connection, "practice_rounds")
+            if "updated_at" not in round_columns:
+                connection.execute("ALTER TABLE practice_rounds ADD COLUMN updated_at TEXT")
+            connection.execute("UPDATE practice_rounds SET updated_at = COALESCE(updated_at, created_at)")
+            round_question_columns = table_columns(connection, "practice_round_questions")
+            if "xp_awarded" not in round_question_columns:
+                connection.execute("ALTER TABLE practice_round_questions ADD COLUMN xp_awarded INTEGER NOT NULL DEFAULT 0")
+            connection.execute("DROP INDEX IF EXISTS practice_rounds_active_index")
+            connection.execute(
+                """CREATE INDEX IF NOT EXISTS practice_rounds_active_index
+                   ON practice_rounds(account_id, mode, day_number, status, updated_at DESC, created_at DESC)"""
+            )
             # Existing daily answers already contributed XP in prior releases. Record them
             # as zero-value awards so a replay cannot grant XP a second time.
             connection.execute("""
@@ -317,47 +332,65 @@ def create_app(test_config=None):
     def phoneme_example(sound):
         return phoneme_examples().get(sound)
 
-    def free_question_bundle(question_type, used_ids, forced_word_id=None, forced_target=None):
+    def free_question_bundle(question_type, used_ids):
         available_ids = free_word_ids()
         word_list = [item for item in words() if item["id"] in available_ids]
-        pool = [item for item in word_list if item["id"] not in used_ids] or word_list
+        pool = [item for item in word_list if item["id"] not in used_ids]
         if len(pool) < 3:
             return None
-        word = next((item for item in word_list if item["id"] == forced_word_id), None) if forced_word_id else random.choice(pool)
-        if not word:
-            return None
-        target = forced_target or random.choice(word.get("targets") or word["phonemes"])
         payload = {"id": secrets.token_urlsafe(12), "type": question_type, "trainingMode": "free"}
-        answer = word["id"]
+        word = None
+        target = None
+        answer = None
         fill = question_type == "fill"
         choice_explanations = None
         if question_type == "odd_one_out":
-            same = [item for item in word_list if item["id"] != word["id"] and target in item["phonemes"]]
-            odd = [item for item in word_list if item["id"] != word["id"] and target not in item["phonemes"]]
-            if len(same) < 2 or not odd:
-                return free_question_bundle("phoneme_to_word", used_ids, forced_word_id, forced_target)
-            selected = random.sample(same, 2) + [random.choice(odd)]
+            targets = list({sound for item in word_list for sound in (item.get("targets") or item["phonemes"])})
+            random.shuffle(targets)
+            for candidate_target in targets:
+                same = [item for item in word_list if candidate_target in item["phonemes"]]
+                odd = [item for item in pool if candidate_target not in item["phonemes"]]
+                if len(same) >= 2 and odd:
+                    target = candidate_target
+                    word = random.choice(odd)
+                    selected = random.sample(same, 2) + [word]
+                    break
+            if not word:
+                return None
             random.shuffle(selected)
-            odd_item = next(item for item in selected if target not in item["phonemes"])
             choice_explanations = [{"id": item["id"], "label": item["word"],
                                     "phoneme": target if target in item["phonemes"] else random.choice(item["phonemes"])} for item in selected]
             payload.update(prompt="找出发音不一样的单词", choices=[{
                 "id": item["id"], "label": item["word"], "audioUrl": audio_url(item.get("audio")),
             } for item in selected])
-            word, answer, target = odd_item, odd_item["id"], target
+            answer = word["id"]
         elif question_type == "phoneme_to_word":
-            correct = word
-            wrong = [item for item in word_list if target not in item["phonemes"]]
-            if len(wrong) < 2:
+            candidates = pool[:]
+            random.shuffle(candidates)
+            for candidate in candidates:
+                sounds = list(candidate.get("targets") or candidate["phonemes"])
+                random.shuffle(sounds)
+                candidate_target = next(
+                    (sound for sound in sounds if sum(sound not in item["phonemes"] for item in word_list) >= 2),
+                    None,
+                )
+                if candidate_target:
+                    word, target = candidate, candidate_target
+                    break
+            if not word:
                 return None
-            selected = random.sample(wrong, 2) + [correct]
+            wrong = [item for item in word_list if target not in item["phonemes"]]
+            selected = random.sample(wrong, 2) + [word]
             random.shuffle(selected)
             audio = phoneme_audio(target)
             payload.update(prompt="听一听，选出含有这个音的单词", phoneme=target,
                            phonemeAudioUrl=audio["audioUrl"], phonemeAudioType=audio["audioType"],
                            phonemeAudioLabel=audio["audioLabel"], phonemeAudioNote=audio["audioNote"],
                            choices=[{"id": item["id"], "label": item["word"], "audioUrl": audio_url(item.get("audio"))} for item in selected])
+            answer = word["id"]
         else:
+            word = random.choice(pool)
+            target = random.choice(word.get("targets") or word["phonemes"])
             direction = random.choice(["ipa_to_word", "word_to_ipa"])
             answer = word["word"] if direction == "ipa_to_word" else word["ipa"]
             payload.update(direction=direction, prompt=f"根据音标写单词：{word['ipa']}" if direction == "ipa_to_word" else f"根据单词写音标：{word['word']}",
@@ -414,13 +447,118 @@ def create_app(test_config=None):
             ).fetchone()
             if question:
                 summary["question"] = public_question(question)
+        if row["status"] == "complete":
+            summary["completion"] = round_completion(connection, row)
         return summary
 
-    def active_round(connection, user_id, mode):
+    def active_round(connection, user_id, mode, day_number=None):
+        if mode == "daily":
+            return connection.execute(
+                """SELECT * FROM practice_rounds
+                   WHERE account_id = ? AND mode = 'daily' AND day_number = ? AND status = 'active'
+                   ORDER BY COALESCE(updated_at, created_at) DESC, created_at DESC LIMIT 1""",
+                (user_id, day_number),
+            ).fetchone()
         return connection.execute(
             """SELECT * FROM practice_rounds WHERE account_id = ? AND mode = ? AND status = 'active'
-               ORDER BY created_at DESC LIMIT 1""", (user_id, mode)
+               ORDER BY COALESCE(updated_at, created_at) DESC, created_at DESC LIMIT 1""", (user_id, mode)
         ).fetchone()
+
+    def daily_progress(connection, user_id):
+        plan = daily_sets()
+        completed_question_ids = {
+            row[0] for row in connection.execute(
+                "SELECT DISTINCT question_id FROM attempts WHERE account_id = ? AND question_id IS NOT NULL",
+                (user_id,),
+            )
+        }
+        round_rows = connection.execute(
+            """SELECT * FROM practice_rounds WHERE account_id = ? AND mode = 'daily'
+               ORDER BY day_number, COALESCE(updated_at, created_at) DESC, created_at DESC""",
+            (user_id,),
+        ).fetchall()
+        started_days = {row["day_number"] for row in round_rows if row["day_number"] is not None}
+        active_by_day = {}
+        for row in round_rows:
+            if row["status"] == "active" and row["day_number"] not in active_by_day:
+                active_by_day[row["day_number"]] = row
+
+        result = []
+        previous_complete = True
+        for day in plan["days"]:
+            day_number = day["day"]
+            question_ids = [question["id"] for question in day["questions"]]
+            completed_count = sum(question_id in completed_question_ids for question_id in question_ids)
+            completed = completed_count == len(question_ids)
+            started = day_number in started_days or completed_count > 0
+            unlocked = previous_complete or started
+            unanswered = next(
+                (index for index, question_id in enumerate(question_ids) if question_id not in completed_question_ids),
+                None,
+            )
+            active = active_by_day.get(day_number)
+            resume_index = active["current_index"] if active else unanswered
+            if completed:
+                status = "completed"
+            elif started:
+                status = "in_progress"
+            elif unlocked:
+                status = "available"
+            else:
+                status = "locked"
+            blocking_day = next((item["day"] for item in result if not item["completed"]), None)
+            result.append({
+                "day": day_number,
+                "questionCount": len(question_ids),
+                "completedCount": completed_count,
+                "nextQuestionIndex": unanswered,
+                "resumeIndex": resume_index,
+                "started": started,
+                "completed": completed,
+                "unlocked": unlocked,
+                "status": status,
+                "lockedReason": f"完成第 {blocking_day} 天后解锁" if not unlocked and blocking_day else None,
+            })
+            previous_complete = previous_complete and completed
+
+        started_incomplete = [item for item in result if item["started"] and not item["completed"]]
+        if started_incomplete:
+            recommended = max(started_incomplete, key=lambda item: item["day"])
+        else:
+            recommended = next((item for item in result if item["unlocked"] and not item["completed"]), result[-1])
+        return result, recommended["day"], active_by_day
+
+    def round_completion(connection, row):
+        aggregate = connection.execute(
+            """SELECT COUNT(*) AS answered, COALESCE(SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END), 0) AS correct,
+                      COALESCE(SUM(xp_awarded), 0) AS xp
+               FROM practice_round_questions WHERE round_id = ? AND answered_at IS NOT NULL""",
+            (row["id"],),
+        ).fetchone()
+        account = connection.execute("SELECT xp FROM accounts WHERE id = ?", (row["account_id"],)).fetchone()
+        pending = connection.execute(
+            "SELECT COUNT(*) FROM review_items WHERE account_id = ? AND status = 'pending'", (row["account_id"],)
+        ).fetchone()[0]
+        total = row["total"]
+        correct = aggregate["correct"]
+        completion = {
+            "correctCount": correct,
+            "wrongCount": max(0, total - correct),
+            "total": total,
+            "accuracy": round(correct / total * 100) if total else 0,
+            "xpEarned": aggregate["xp"],
+            "totalXp": account["xp"] if account else 0,
+            "pendingReviewCount": pending,
+            "nextDay": None,
+            "nextDayUnlocked": False,
+        }
+        if row["mode"] == "daily" and row["day_number"] < len(daily_sets()["days"]):
+            days, _, _ = daily_progress(connection, row["account_id"])
+            next_day = next((item for item in days if item["day"] == row["day_number"] + 1), None)
+            if next_day:
+                completion["nextDay"] = next_day["day"]
+                completion["nextDayUnlocked"] = next_day["unlocked"]
+        return completion
 
     def persist_round_question(connection, round_id, position, payload, private, review_item_id=None):
         question_id = secrets.token_urlsafe(16)
@@ -497,28 +635,54 @@ def create_app(test_config=None):
         if not bundles or any(bundle is None for bundle in bundles):
             return None
         connection.execute(
-            "INSERT INTO practice_rounds(id, account_id, mode, day_number, total) VALUES (?, ?, ?, ?, ?)",
+            """INSERT INTO practice_rounds(id, account_id, mode, day_number, total, updated_at)
+               VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)""",
             (round_id, user_id, mode, day_number, len(bundles)),
         )
         for position, bundle in enumerate(bundles):
             persist_round_question(connection, round_id, position, *bundle, review_item_id=review_item_ids[position] if mode == "review" else None)
         if mode == "daily":
-            completed = {row[0] for row in connection.execute(
-                "SELECT DISTINCT question_id FROM attempts WHERE account_id = ? AND question_id IS NOT NULL", (user_id,)
-            )}
-            if completed:
-                placeholders = ",".join("?" for _ in completed)
-                connection.execute(
-                    f"UPDATE practice_round_questions SET answered_at = CURRENT_TIMESTAMP, selected_answer = '', is_correct = 1 "
-                    f"WHERE round_id = ? AND question_id IN ({placeholders})", (round_id, *completed),
-                )
+            previous_attempts = {}
+            for attempt in connection.execute(
+                """SELECT question_id, selected_answer, is_correct FROM attempts
+                   WHERE account_id = ? AND question_id IS NOT NULL ORDER BY id DESC""",
+                (user_id,),
+            ):
+                previous_attempts.setdefault(attempt["question_id"], attempt)
+            awards = dict(connection.execute(
+                "SELECT award_key, xp FROM xp_awards WHERE account_id = ? AND award_key LIKE 'daily:%'", (user_id,)
+            ).fetchall())
+            round_questions = connection.execute(
+                "SELECT id, question_id, award_key FROM practice_round_questions WHERE round_id = ?", (round_id,)
+            ).fetchall()
+            # A completed day may be replayed. Its prior answers remain part of the
+            # progression history, but should not turn the new round into an
+            # immediately-complete screen.
+            is_replay = all(question["question_id"] in previous_attempts for question in round_questions)
+            if not is_replay:
+                for question in round_questions:
+                    attempt = previous_attempts.get(question["question_id"])
+                    if attempt:
+                        connection.execute(
+                            """UPDATE practice_round_questions
+                               SET answered_at = CURRENT_TIMESTAMP, selected_answer = ?, is_correct = ?, xp_awarded = ?
+                               WHERE id = ?""",
+                            (attempt["selected_answer"], attempt["is_correct"], awards.get(question["award_key"], 0), question["id"]),
+                        )
             next_question = connection.execute(
                 "SELECT MIN(position) FROM practice_round_questions WHERE round_id = ? AND answered_at IS NULL", (round_id,)
             ).fetchone()[0]
             if next_question is None:
-                connection.execute("UPDATE practice_rounds SET status = 'complete', current_index = total, completed_at = CURRENT_TIMESTAMP WHERE id = ?", (round_id,))
+                connection.execute(
+                    """UPDATE practice_rounds SET status = 'complete', current_index = total,
+                       updated_at = CURRENT_TIMESTAMP, completed_at = CURRENT_TIMESTAMP WHERE id = ?""",
+                    (round_id,),
+                )
             else:
-                connection.execute("UPDATE practice_rounds SET current_index = ? WHERE id = ?", (next_question, round_id))
+                connection.execute(
+                    "UPDATE practice_rounds SET current_index = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                    (next_question, round_id),
+                )
         return connection.execute("SELECT * FROM practice_rounds WHERE id = ?", (round_id,)).fetchone()
 
     def record_review_error(connection, user_id, question):
@@ -673,6 +837,13 @@ def create_app(test_config=None):
     def daily_page(day_number):
         if not 1 <= day_number <= len(daily_sets()["days"]):
             return redirect("/home")
+        user_id = account_id()
+        if user_id:
+            with db() as connection:
+                days, _, _ = daily_progress(connection, user_id)
+                day = next(item for item in days if item["day"] == day_number)
+            if not day["unlocked"]:
+                return redirect(f"/home?lockedDay={day_number}")
         return account_page("practice", mode="daily", day=day_number)
 
     @app.get("/practice/free")
@@ -838,13 +1009,23 @@ def create_app(test_config=None):
         status = request.args.get("status", "open")
         if status not in {"open", "resolved", "all"}:
             return jsonify(error="无效的反馈筛选条件。"), 400
-        query, arguments = "SELECT * FROM feedback", ()
+        page = max(1, request.args.get("page", 1, type=int))
+        page_size = min(50, max(1, request.args.get("pageSize", 20, type=int)))
+        where, arguments = "", ()
         if status != "all":
-            query += " WHERE status = ?"
+            where = " WHERE status = ?"
             arguments = (status,)
         with db() as connection:
-            rows = connection.execute(query + " ORDER BY id DESC", arguments).fetchall()
-        return jsonify(items=[feedback_payload(row) for row in rows])
+            total = connection.execute("SELECT COUNT(*) FROM feedback" + where, arguments).fetchone()[0]
+            rows = connection.execute(
+                "SELECT * FROM feedback" + where + " ORDER BY id DESC LIMIT ? OFFSET ?",
+                (*arguments, page_size, (page - 1) * page_size),
+            ).fetchall()
+        pages = max(1, (total + page_size - 1) // page_size)
+        return jsonify(
+            items=[feedback_payload(row) for row in rows], total=total, page=page,
+            pageSize=page_size, pages=pages, hasMore=page < pages,
+        )
 
     @app.patch("/api/admin/feedback/<int:feedback_id>")
     def update_feedback(feedback_id):
@@ -890,16 +1071,19 @@ def create_app(test_config=None):
         session["account_id"] = account["id"]
         return jsonify(stats_for(account["id"]))
 
-    @app.get("/api/accounts")
-    def accounts():
-        with db() as connection:
-            rows = connection.execute("SELECT nickname FROM accounts ORDER BY created_at").fetchall()
-        return jsonify([row["nickname"] for row in rows])
-
     @app.post("/api/logout")
     def logout():
         session.clear()
         return "", 204
+
+    @app.get("/healthz")
+    def healthz():
+        try:
+            with db() as connection:
+                connection.execute("SELECT 1").fetchone()
+        except sqlite3.Error:
+            return jsonify(ok=False), 503
+        return jsonify(ok=True)
 
     @app.get("/api/me")
     @app.get("/api/stats")
@@ -915,15 +1099,25 @@ def create_app(test_config=None):
         if error:
             return error
         with db() as connection:
-            rounds = {}
-            for mode in ("daily", "free", "review"):
+            days, recommended_day, active_daily = daily_progress(connection, user_id)
+            rounds = {"daily": [], "free": None, "review": None}
+            for row in active_daily.values():
+                rounds["daily"].append(round_summary(connection, row, include_question=False))
+            rounds["daily"].sort(key=lambda item: item["day"])
+            for mode in ("free", "review"):
                 row = active_round(connection, user_id, mode)
                 if row:
                     rounds[mode] = round_summary(connection, row, include_question=False)
             pending = connection.execute(
                 "SELECT COUNT(*) FROM review_items WHERE account_id = ? AND status = 'pending'", (user_id,)
             ).fetchone()[0]
-        return jsonify(activeRounds=rounds, pendingReviewCount=pending)
+            recommended = next(item for item in days if item["day"] == recommended_day)
+        return jsonify(
+            activeRounds=rounds,
+            recommendedDaily={"day": recommended["day"], "currentIndex": recommended["resumeIndex"],
+                              "total": recommended["questionCount"], "status": recommended["status"]},
+            pendingReviewCount=pending,
+        )
 
     @app.get("/api/days")
     def day_plan():
@@ -931,21 +1125,24 @@ def create_app(test_config=None):
         if error:
             return error
         with db() as connection:
-            completed = {row[0] for row in connection.execute("SELECT DISTINCT question_id FROM attempts WHERE account_id = ? AND question_id IS NOT NULL", (user_id,))}
-        plan = daily_sets()
-        result = []
-        for day in plan["days"]:
-            unanswered = next((index for index, question in enumerate(day["questions"]) if question["id"] not in completed), None)
-            result.append({"day": day["day"], "questionCount": len(day["questions"]),
-                           "completedCount": sum(question["id"] in completed for question in day["questions"]),
-                           "nextQuestionIndex": unanswered})
-        return jsonify(meta=plan["meta"], days=result)
+            result, recommended_day, _ = daily_progress(connection, user_id)
+        return jsonify(meta=daily_sets()["meta"], days=result, recommendedDay=recommended_day)
 
     @app.get("/api/days/<int:day_number>/questions/<int:question_index>")
     def daily_question(day_number, question_index):
-        _, error = require_account()
+        user_id, error = require_account()
         if error:
             return error
+        with db() as connection:
+            days, recommended_day, _ = daily_progress(connection, user_id)
+            requested_day = next((item for item in days if item["day"] == day_number), None)
+            if not requested_day:
+                return jsonify(error="没有找到这一天的每日训练。"), 404
+            if not requested_day["unlocked"]:
+                return jsonify(
+                    error=requested_day["lockedReason"] or "请先完成前面的课程。",
+                    code="day_locked", day=day_number, recommendedDay=recommended_day,
+                ), 423
         payload = make_daily_question(day_number, question_index)
         return jsonify(payload) if payload else (jsonify(error="没有找到这道每日练习。"), 404)
 
@@ -978,8 +1175,19 @@ def create_app(test_config=None):
         if mode == "daily" and (not isinstance(day_number, int) or not 1 <= day_number <= len(daily_sets()["days"])):
             return jsonify(error="没有找到这一天的每日训练。"), 404
         with db() as connection:
-            row = active_round(connection, user_id, mode)
+            if mode == "daily":
+                days, recommended_day, _ = daily_progress(connection, user_id)
+                requested_day = next(item for item in days if item["day"] == day_number)
+                if not requested_day["unlocked"]:
+                    return jsonify(
+                        error=requested_day["lockedReason"] or "请先完成前面的课程。",
+                        code="day_locked", day=day_number, recommendedDay=recommended_day,
+                    ), 423
+            row = active_round(connection, user_id, mode, day_number)
             resumed = bool(row)
+            if row:
+                connection.execute("UPDATE practice_rounds SET updated_at = CURRENT_TIMESTAMP WHERE id = ?", (row["id"],))
+                row = connection.execute("SELECT * FROM practice_rounds WHERE id = ?", (row["id"],)).fetchone()
             if not row:
                 row = create_round(connection, user_id, mode, day_number)
             if not row:
@@ -1039,16 +1247,24 @@ def create_app(test_config=None):
                 record_review_error(connection, user_id, question)
                 added_to_review = True
             connection.execute(
-                """UPDATE practice_round_questions SET answered_at = CURRENT_TIMESTAMP, selected_answer = ?, is_correct = ? WHERE id = ?""",
-                (submitted, correct, question["id"]),
+                """UPDATE practice_round_questions
+                   SET answered_at = CURRENT_TIMESTAMP, selected_answer = ?, is_correct = ?, xp_awarded = ? WHERE id = ?""",
+                (submitted, correct, xp_awarded, question["id"]),
             )
             next_index = connection.execute(
                 "SELECT MIN(position) FROM practice_round_questions WHERE round_id = ? AND answered_at IS NULL", (round_id,)
             ).fetchone()[0]
             if next_index is None:
-                connection.execute("UPDATE practice_rounds SET status = 'complete', current_index = total, completed_at = CURRENT_TIMESTAMP WHERE id = ?", (round_id,))
+                connection.execute(
+                    """UPDATE practice_rounds SET status = 'complete', current_index = total,
+                       updated_at = CURRENT_TIMESTAMP, completed_at = CURRENT_TIMESTAMP WHERE id = ?""",
+                    (round_id,),
+                )
             else:
-                connection.execute("UPDATE practice_rounds SET current_index = ? WHERE id = ?", (next_index, round_id))
+                connection.execute(
+                    "UPDATE practice_rounds SET current_index = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                    (next_index, round_id),
+                )
             updated_round = connection.execute("SELECT * FROM practice_rounds WHERE id = ?", (round_id,)).fetchone()
             updated_summary = round_summary(connection, updated_round)
         new_stickers = reconcile_stickers(user_id) if correct else []
@@ -1167,6 +1383,29 @@ def create_app(test_config=None):
         if Path(asset).suffix not in {".mp3", ".ogg", ".m4a"}:
             return jsonify(error="不支持的音频格式。"), 404
         return send_from_directory(app.config["AUDIO_FOLDER"], asset)
+
+    @app.after_request
+    def protect_api_responses(response):
+        if request.path.startswith("/api/") or request.path == "/healthz":
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    def error_response(status, title, message, code):
+        if request.path.startswith("/api/"):
+            return jsonify(error=message, code=code), status
+        return render_template("error.html", status=status, title=title, message=message), status
+
+    @app.errorhandler(404)
+    def not_found(_error):
+        return error_response(404, "页面没有找到", "这个地址不存在，或者页面已经移动。", "not_found")
+
+    @app.errorhandler(500)
+    def internal_error(_error):
+        return error_response(500, "服务器暂时出了问题", "你的学习记录没有丢失，请稍后重试。", "server_error")
+
+    @app.errorhandler(503)
+    def unavailable(_error):
+        return error_response(503, "服务暂时不可用", "服务器正在恢复，请稍后重新连接。", "service_unavailable")
 
     init_db()
     return app

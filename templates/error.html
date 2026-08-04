@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eff6ff">
+  <title>{{ status }} · Sound Step</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="error-page">
+  <main class="error-shell" id="main">
+    <a class="brand" href="/home" aria-label="Sound Step 首页">
+      <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M5 10.5 16 4l11 6.5v11L16 28 5 21.5z"/><path d="M11 13.3v5.4M16 10.5v11M21 13.3v5.4"/></svg>
+      <span>Sound Step</span>
+    </a>
+    <section class="surface error-state error-state--page" role="alert">
+      <span class="error-code">{{ status }}</span>
+      <h1>{{ title }}</h1>
+      <p>{{ message }}</p>
+      <div class="complete-actions">
+        <button class="button button-primary" type="button" onclick="location.reload()">重新加载</button>
+        <a class="button button-secondary" href="/home">返回学习首页</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

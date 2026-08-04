@@ -1,4 +1,5 @@
 import json
+import random
 import sqlite3
 import tempfile
 import unittest
@@ -93,11 +94,42 @@ class TutorApiTest(unittest.TestCase):
         self.assertEqual(export.status_code, 200)
         self.assertIn("自由练页面", export.data.decode("utf-8-sig"))
 
+    def test_admin_feedback_is_paginated(self):
+        self.create_and_login()
+        for index in range(25):
+            self.client.post("/api/feedback", json={
+                "category": "使用体验", "description": f"这是第 {index + 1} 条用于验证分页加载的反馈内容。",
+            })
+        self.client.post("/api/admin/session", json={"pin": "9999"})
+        first = self.client.get("/api/admin/feedback?page=1&pageSize=20").json
+        second = self.client.get("/api/admin/feedback?page=2&pageSize=20").json
+        self.assertEqual((len(first["items"]), first["total"], first["pages"], first["hasMore"]), (20, 25, 2, True))
+        self.assertEqual((len(second["items"]), second["page"], second["hasMore"]), (5, 2, False))
+
     def test_login_and_parent_pages_include_feedback_and_management_entry_points(self):
         login = self.client.get("/")
         self.assertIn("feedback-dialog", login.get_data(as_text=True))
+        self.assertNotIn('list="accounts"', login.get_data(as_text=True))
+        self.assertNotIn('autocomplete="current-password"', login.get_data(as_text=True))
+        self.assertIn('autocomplete="one-time-code"', login.get_data(as_text=True))
+        self.assertIn("remember-nickname", login.get_data(as_text=True))
         parent = self.client.get("/parent")
         self.assertIn("家长/老师管理中心", parent.get_data(as_text=True))
+
+    def test_accounts_cannot_be_enumerated_and_api_data_is_not_cached(self):
+        self.create_and_login()
+        self.assertEqual(self.app.test_client().get("/api/accounts").status_code, 404)
+        me = self.client.get("/api/me")
+        self.assertEqual(me.headers["Cache-Control"], "no-store")
+
+    def test_health_check_and_html_error_page(self):
+        health = self.client.get("/healthz")
+        self.assertEqual(health.status_code, 200)
+        self.assertEqual(health.json, {"ok": True})
+        missing = self.client.get("/missing-page")
+        self.assertEqual(missing.status_code, 404)
+        self.assertIn("页面没有找到", missing.get_data(as_text=True))
+        self.assertEqual(self.client.get("/api/missing").json["code"], "not_found")
 
     def test_learner_can_enter_own_account_with_valid_pin(self):
         self.create_and_login()
@@ -309,6 +341,24 @@ class PersistentPracticeApiTest(unittest.TestCase):
         self.assertEqual(attempts, 1)
         self.assertEqual(awards, 1)
 
+    def test_completed_round_exposes_a_settlement_summary(self):
+        round_data = self.post_round("daily", 1).json["round"]
+        answers = ["hat", "cat", "cat"]
+        result = None
+        for answer in answers:
+            question = round_data["question"]
+            result = self.client.post(
+                f"/api/practice/rounds/{round_data['id']}/answers",
+                json={"questionId": question["id"], "answer": answer},
+            )
+            round_data = result.json["round"]
+            if round_data["status"] == "active":
+                round_data = self.client.get(f"/api/practice/rounds/{round_data['id']}").json["round"]
+        completion = result.json["round"]["completion"]
+        self.assertEqual((completion["correctCount"], completion["total"], completion["accuracy"]), (3, 3, 100))
+        self.assertEqual(completion["xpEarned"], 30)
+        self.assertEqual(completion["totalXp"], 30)
+
     def test_practice_rounds_are_isolated_between_learners(self):
         mia_round = self.post_round("free").json["round"]
         admin_client = self.app.test_client()
@@ -317,10 +367,106 @@ class PersistentPracticeApiTest(unittest.TestCase):
         noah_client = self.app.test_client()
         self.assertEqual(noah_client.post("/api/login", json={"nickname": "Noah", "pin": "5678"}).status_code, 200)
         self.assertEqual(noah_client.get("/api/practice/rounds/" + mia_round["id"]).status_code, 404)
-        self.assertEqual(noah_client.get("/api/practice/overview").json["activeRounds"], {})
+        self.assertEqual(noah_client.get("/api/practice/overview").json["activeRounds"]["daily"], [])
         noah_round = self.post_round("free", client=noah_client).json["round"]
         self.assertNotEqual(noah_round["id"], mia_round["id"])
         self.assertTrue(self.post_round("free", client=noah_client).json["resumed"])
+
+    def test_free_round_main_words_are_unique_across_500_seeded_rounds(self):
+        with sqlite3.connect(self.app.config["DATABASE"]) as connection:
+            for seed in range(500):
+                random.seed(seed)
+                response = self.post_round("free")
+                self.assertEqual(response.status_code, 200, seed)
+                round_id = response.json["round"]["id"]
+                rows = connection.execute(
+                    "SELECT word_id, question_type FROM practice_round_questions WHERE round_id = ? ORDER BY position",
+                    (round_id,),
+                ).fetchall()
+                self.assertEqual(len({row[0] for row in rows}), 10, seed)
+                self.assertEqual([row[1] for row in rows].count("odd_one_out"), 4, seed)
+                self.assertEqual([row[1] for row in rows].count("phoneme_to_word"), 3, seed)
+                self.assertEqual([row[1] for row in rows].count("fill"), 3, seed)
+                connection.execute("UPDATE practice_rounds SET status = 'complete' WHERE id = ?", (round_id,))
+                connection.commit()
+
+
+class DailyProgressionApiTest(unittest.TestCase):
+    def setUp(self):
+        self.workdir = tempfile.TemporaryDirectory()
+        self.app = create_app({
+            "TESTING": True,
+            "DATABASE": str(Path(self.workdir.name) / "test.db"),
+            "ADMIN_PIN": "9999",
+        })
+        self.client = self.app.test_client()
+        self.client.post("/api/admin/session", json={"pin": "9999"})
+        self.client.post("/api/admin/accounts", json={"nickname": "Mia", "pin": "1234"})
+        self.client.post("/api/login", json={"nickname": "Mia", "pin": "1234"})
+
+    def tearDown(self):
+        self.workdir.cleanup()
+
+    def test_new_learner_only_has_day_one_unlocked(self):
+        plan = self.client.get("/api/days").json
+        self.assertEqual(plan["recommendedDay"], 1)
+        self.assertEqual(plan["days"][0]["status"], "available")
+        self.assertTrue(plan["days"][0]["unlocked"])
+        self.assertEqual(plan["days"][1]["status"], "locked")
+        self.assertFalse(plan["days"][1]["unlocked"])
+        locked = self.client.post("/api/practice/rounds", json={"mode": "daily", "day": 7})
+        self.assertEqual(locked.status_code, 423)
+        self.assertEqual(locked.json["code"], "day_locked")
+        route = self.client.get("/practice/daily/7")
+        self.assertEqual(route.status_code, 302)
+        self.assertIn("lockedDay=7", route.headers["Location"])
+        legacy_question = self.client.get("/api/days/7/questions/0")
+        self.assertEqual(legacy_question.status_code, 423)
+        self.assertEqual(legacy_question.json["code"], "day_locked")
+
+    def test_completed_day_can_be_replayed_without_new_xp(self):
+        completed = self.client.post("/api/practice/rounds", json={"mode": "daily", "day": 1}).json["round"]
+        answers = [question["answer"] for question in json.loads(
+            (ROOT / "data" / "daily_sets.json").read_text(encoding="utf-8")
+        )["days"][0]["questions"]]
+        for answer in answers:
+            result = self.client.post(
+                f"/api/practice/rounds/{completed['id']}/answers",
+                json={"questionId": completed["question"]["id"], "answer": answer},
+            )
+            completed = result.json["round"]
+            if completed["status"] == "active":
+                completed = self.client.get(f"/api/practice/rounds/{completed['id']}").json["round"]
+        replay = self.client.post("/api/practice/rounds", json={"mode": "daily", "day": 1}).json["round"]
+        self.assertEqual(replay["status"], "active")
+        self.assertEqual(replay["currentIndex"], 0)
+        replay_answer = self.client.post(
+            f"/api/practice/rounds/{replay['id']}/answers",
+            json={"questionId": replay["question"]["id"], "answer": answers[0]},
+        )
+        self.assertEqual(replay_answer.json["xpAwarded"], 0)
+
+    def test_daily_round_resume_is_scoped_to_requested_day(self):
+        day_one = self.client.post("/api/practice/rounds", json={"mode": "daily", "day": 1}).json["round"]
+        with sqlite3.connect(self.app.config["DATABASE"]) as connection:
+            account_id = connection.execute("SELECT id FROM accounts WHERE nickname = 'Mia'").fetchone()[0]
+            day_two = json.loads((ROOT / "data" / "daily_sets.json").read_text(encoding="utf-8"))["days"][1]
+            first = day_two["questions"][0]
+            connection.execute(
+                """INSERT INTO attempts(account_id, word_id, target_phoneme, question_id, question_type,
+                       selected_answer, is_correct, training_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (account_id, first.get("wordId", first["answer"]), "x", first["id"], first["type"], "x", 1, "daily"),
+            )
+        day_two_round = self.client.post("/api/practice/rounds", json={"mode": "daily", "day": 2})
+        self.assertEqual(day_two_round.status_code, 200)
+        self.assertEqual(day_two_round.json["round"]["day"], 2)
+        self.assertNotEqual(day_two_round.json["round"]["id"], day_one["id"])
+        resumed_one = self.client.post("/api/practice/rounds", json={"mode": "daily", "day": 1}).json
+        self.assertTrue(resumed_one["resumed"])
+        self.assertEqual(resumed_one["round"]["id"], day_one["id"])
+        overview = self.client.get("/api/practice/overview").json
+        self.assertEqual([item["day"] for item in overview["activeRounds"]["daily"]], [1, 2])
+        self.assertEqual(overview["recommendedDaily"]["day"], 2)
 
 
 class MigrationTest(unittest.TestCase):
