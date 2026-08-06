@@ -16,6 +16,7 @@ class RequestError extends Error {
 const request = async (url, options = {}) => {
   const method = (options.method || "GET").toUpperCase();
   const attempts = method === "GET" ? 2 : 1;
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const controller = new AbortController();
     const externalSignal = options.signal;
@@ -24,10 +25,12 @@ const request = async (url, options = {}) => {
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 8000);
     try {
+      const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+      if (!["GET", "HEAD", "OPTIONS"].includes(method) && csrf) headers["X-CSRF-Token"] = csrf;
       const response = await fetch(url, {
         ...options,
         signal: controller.signal,
-        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        headers,
       });
       if (response.status === 204) return null;
       const data = await response.json().catch(() => ({}));
@@ -685,8 +688,8 @@ async function renderLegacyParent() {
   const render = async () => {
     const status = await request("/api/admin/status"); panel.replaceChildren();
     if (!status.verified) {
-      const form = create("form"); form.innerHTML = `<p class="eyebrow">管理验证</p><h2>输入管理 PIN</h2><label for="admin-pin">四位管理 PIN</label><input id="admin-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required placeholder="仅家长或老师填写"><button class="button button-primary button-wide" type="submit">验证并继续</button><p class="form-message" aria-live="polite"></p>`;
-      form.addEventListener("submit", async (event) => { event.preventDefault(); try { await request("/api/admin/session", { method: "POST", body: JSON.stringify({ pin: $("#admin-pin").value }) }); render(); } catch (error) { form.querySelector(".form-message").textContent = error.message; } }); panel.append(form);
+      const form = create("form"); form.innerHTML = `<p class="eyebrow">管理验证</p><h2>输入管理密码</h2><label for="admin-pin">管理密码</label><input id="admin-pin" type="password" autocomplete="current-password" required placeholder="仅家长或老师填写"><button class="button button-primary button-wide" type="submit">验证并继续</button><p class="form-message" aria-live="polite"></p>`;
+      form.addEventListener("submit", async (event) => { event.preventDefault(); try { await request("/api/admin/session", { method: "POST", body: JSON.stringify({ password: $("#admin-pin").value }) }); render(); } catch (error) { form.querySelector(".form-message").textContent = error.message; } }); panel.append(form);
     } else {
       const form = create("form"); form.innerHTML = `<p class="eyebrow">已完成验证</p><h2>新建学习者</h2><p class="muted">学习者日常只需要昵称和自己的四位 PIN。</p><label for="create-name">昵称</label><input id="create-name" maxlength="16" required placeholder="例如：小米"><label for="create-pin">学习者 PIN</label><input id="create-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required placeholder="四位数字"><button class="button button-primary button-wide" type="submit">创建学习者账户</button><p class="form-message" aria-live="polite"></p><button class="text-button" type="button">结束本次管理</button>`;
       form.addEventListener("submit", async (event) => { event.preventDefault(); try { const account = await request("/api/admin/accounts", { method: "POST", body: JSON.stringify({ nickname: $("#create-name").value, pin: $("#create-pin").value }) }); form.querySelector(".form-message").textContent = `已创建 ${account.nickname}，现在可以返回登录。`; form.reset(); } catch (error) { form.querySelector(".form-message").textContent = error.message; } });
@@ -710,22 +713,27 @@ async function initParent() {
     panel.className = "parent-layout";
     panel.replaceChildren(); clearLoading(panel);
     const intro = create("div");
-    intro.append(text("p", "eyebrow", "管理验证"), text("h2", "", "先验证管理 PIN"), text("p", "muted", "验证后可以查看学习进度、管理账户和处理反馈。"));
+    intro.append(text("p", "eyebrow", "管理验证"), text("h2", "", "先验证管理密码"), text("p", "muted", "验证后可以查看学习进度、管理账户和处理反馈。"));
     const form = create("form", "surface form-card");
-    const label = text("label", "", "四位管理 PIN"); label.htmlFor = "admin-pin";
-    const input = create("input"); input.id = "admin-pin"; input.type = "password"; input.inputMode = "numeric"; input.pattern = "[0-9]{4}"; input.maxLength = 4; input.required = true; input.placeholder = "仅家长或老师填写";
+    const label = text("label", "", "管理密码"); label.htmlFor = "admin-pin";
+    const input = create("input"); input.id = "admin-pin"; input.type = "password"; input.autocomplete = "current-password"; input.required = true; input.placeholder = "仅家长或老师填写";
     const submit = create("button", "button button-primary button-wide", "验证并进入管理中心"); submit.type = "submit";
     const message = text("p", "form-message");
-    form.append(text("p", "eyebrow", "仅限管理者"), text("h2", "", "输入管理 PIN"), label, input, submit, message);
+    form.append(text("p", "eyebrow", "仅限管理者"), text("h2", "", "输入管理密码"), label, input, submit, message);
     form.addEventListener("submit", async (event) => {
       event.preventDefault(); submit.disabled = true; submit.textContent = "正在验证…"; message.textContent = "";
       try {
-        await request("/api/admin/session", { method: "POST", body: JSON.stringify({ pin: input.value }) });
+        await request("/api/admin/session", { method: "POST", body: JSON.stringify({ password: input.value }) });
         toast("验证成功，已进入管理中心。", "success"); renderDashboard();
       } catch (error) { message.textContent = error.message; toast(error.message, "error"); }
       finally { submit.disabled = false; submit.textContent = "验证并进入管理中心"; }
     });
     panel.append(intro, form);
+  };
+
+  const handleAdminAuthError = (error) => {
+    if (error.status === 403) { showLogin(); return true; }
+    return false;
   };
 
   const showDetail = async (learner, host) => {
@@ -752,7 +760,7 @@ async function initParent() {
       resetForm.addEventListener("submit", async (event) => {
         event.preventDefault(); reset.disabled = true;
         try { await request("/api/admin/accounts/" + learner.id + "/pin", { method: "PUT", body: JSON.stringify({ pin: resetInput.value }) }); resetForm.reset(); toast("学习者 PIN 已更新。", "success"); }
-        catch (error) { toast(error.message, "error"); }
+        catch (error) { if (!handleAdminAuthError(error)) toast(error.message, "error"); }
         finally { reset.disabled = false; }
       });
       const danger = create("div", "admin-danger");
@@ -762,13 +770,13 @@ async function initParent() {
         const confirmDelete = requestButton("确认永久删除", async () => {
           confirmDelete.disabled = true;
           try { await request("/api/admin/accounts/" + learner.id, { method: "DELETE" }); toast("学习者账户已删除。", "success"); renderDashboard(); }
-          catch (error) { toast(error.message, "error"); confirmDelete.disabled = false; }
+          catch (error) { if (!handleAdminAuthError(error)) { toast(error.message, "error"); confirmDelete.disabled = false; } }
         }, "button button-danger");
         danger.append(confirmDelete);
       }, "button button-danger");
       danger.append(beginDelete); detail.append(resetForm, danger);
       host.querySelector(".admin-detail")?.remove(); host.append(detail);
-    } catch (error) { toast(error.message, "error"); }
+    } catch (error) { if (!handleAdminAuthError(error)) toast(error.message, "error"); }
   };
 
   const renderFeedback = async (status = "open", pageNumber = 1, append = false) => {
@@ -787,7 +795,7 @@ async function initParent() {
         const action = requestButton(item.status === "open" ? "标记已处理" : "恢复为未处理", async () => {
           action.disabled = true;
           try { await request("/api/admin/feedback/" + item.id, { method: "PATCH", body: JSON.stringify({ status: item.status === "open" ? "resolved" : "open" }) }); toast("反馈状态已更新。", "success"); renderFeedback(status, 1, false); }
-          catch (error) { toast(error.message, "error"); action.disabled = false; }
+          catch (error) { if (!handleAdminAuthError(error)) { toast(error.message, "error"); action.disabled = false; } }
         });
         card.append(action); host.append(card);
       });
@@ -829,7 +837,7 @@ async function initParent() {
       createForm.addEventListener("submit", async (event) => {
         event.preventDefault(); createAccount.disabled = true;
         try { await request("/api/admin/accounts", { method: "POST", body: JSON.stringify({ nickname: name.value, pin: pin.value }) }); toast("学习者账户已创建。", "success"); renderDashboard(); }
-        catch (error) { toast(error.message, "error"); createAccount.disabled = false; }
+        catch (error) { if (!handleAdminAuthError(error)) { toast(error.message, "error"); createAccount.disabled = false; } }
       });
       panel.append(createForm);
       const learners = create("section", "admin-section");
@@ -852,7 +860,20 @@ async function initParent() {
       const controls = create("div", "admin-feedback-controls");
       const filter = create("select"); [["open", "待处理"], ["resolved", "已处理"], ["all", "全部"]].forEach((item) => filter.append(Object.assign(document.createElement("option"), { value: item[0], textContent: item[1] })));
       filter.addEventListener("change", () => renderFeedback(filter.value, 1, false));
-      const exportLink = create("a", "button button-secondary", "导出 CSV"); exportLink.href = "/api/admin/feedback.csv";
+      const exportLink = create("button", "button button-secondary", "导出 CSV"); exportLink.type = "button";
+      exportLink.addEventListener("click", async () => {
+        exportLink.disabled = true;
+        try {
+          const response = await fetch("/api/admin/feedback.csv", { credentials: "same-origin" });
+          if (response.status === 403) { showLogin(); return; }
+          if (!response.ok) throw new RequestError("反馈导出没有完成。", { status: response.status });
+          const blob = await response.blob();
+          const url = URL.createObjectURL(blob);
+          const download = document.createElement("a"); download.href = url; download.download = "sound-step-feedback.csv";
+          document.body.append(download); download.click(); download.remove(); URL.revokeObjectURL(url);
+        } catch (error) { if (!handleAdminAuthError(error)) toast(error.message, "error"); }
+        finally { exportLink.disabled = false; }
+      });
       controls.append(filter, exportLink); feedbackHeading.append(heading, controls);
       feedback.append(feedbackHeading, create("div", "feedback-list", "")); feedback.lastChild.id = "admin-feedback-list";
       panel.append(feedback); renderFeedback();
@@ -867,6 +888,7 @@ async function initParent() {
     const status = await request("/api/admin/status");
     if (status.verified) renderDashboard(); else showLogin();
   } catch (error) {
+    if (error.status === 403) { showLogin(); return; }
     renderErrorState(panel, error, initParent, "管理中心暂时不可用");
     toast(error.message, "error");
   }

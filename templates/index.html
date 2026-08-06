@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#eff6ff">
+  <meta name="csrf-token" content="{{ csrf_token }}">
   <title>Sound Step · IPA 音标练习</title>
   <link rel="stylesheet" href="/static/app.css">
 </head>
@@ -106,14 +107,14 @@
     <section><div class="dialog-heading"><div><p class="eyebrow">已自动保存</p><h2 id="practice-exit-title">进度已经记住了</h2></div><button class="icon-button" type="button" data-practice-exit-close aria-label="关闭退出提示并继续练习">×</button></div><p class="muted">下次进入这个练习入口，会从当前题继续。现在先离开吗？</p><div class="dialog-actions"><button class="button button-secondary" type="button" data-practice-exit-close>继续本题</button><a class="button button-primary" href="/home" data-practice-exit-confirm>先退出</a></div></section>
   </dialog>
   {% endif %}
-  {% if page != 'parent' %}
+  {% if page not in ('login', 'parent') %}
   <button id="feedback-open" class="feedback-launch" type="button" aria-haspopup="dialog" aria-label="提交反馈">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v11H9l-4 4V4zm3 4h6m-6 3h4"/></svg><span>反馈</span>
   </button>
   <dialog id="feedback-dialog" class="feedback-dialog" aria-labelledby="feedback-title">
     <form id="feedback-form" method="dialog">
       <div class="dialog-heading"><div><p class="eyebrow">帮助我们完善 Sound Step</p><h2 id="feedback-title">提交反馈</h2></div><button class="icon-button" type="button" data-feedback-close aria-label="关闭反馈窗口">×</button></div>
-      <p class="muted">反馈仅保存在此电脑，开发者会在管理中心查看。也可联系 <a href="mailto:1206029072@qq.com">1206029072@qq.com</a>。</p>
+      <p class="muted">反馈会保存到 Sound Step，开发者会在管理中心查看。也可联系 <a href="mailto:1206029072@qq.com">1206029072@qq.com</a>。</p>
       <label for="feedback-category">反馈类别</label>
       <select id="feedback-category" required><option value="">请选择</option><option>使用体验</option><option>内容问题</option><option>技术故障</option><option>其他</option></select>
       <label for="feedback-description">问题或建议</label>

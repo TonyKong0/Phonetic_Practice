@@ -1,3 +1,4 @@
+import atexit
 import hashlib
 import csv
 import io
@@ -7,11 +8,14 @@ import random
 import re
 import secrets
 import sqlite3
+import time
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
 from flask import Flask, Response, jsonify, redirect, render_template, request, send_from_directory, session
+from flask_limiter import Limiter
+from scripts.database_utils import acquire_database_lock, release_database_lock
 
 
 ROOT = Path(__file__).parent
@@ -35,29 +39,103 @@ STICKERS = [
     ("sound-44", "全音收藏", "掌握全部 44 个音素", "mastery", 44),
 ]
 FEEDBACK_CATEGORIES = {"使用体验", "内容问题", "技术故障", "其他"}
+UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+PARENT_SESSION_TTL = 20 * 60
+
+
+def parse_bool(value, default=False):
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().lower() in {"1", "true", "yes", "on"}
 
 
 def create_app(test_config=None):
     app = Flask(__name__)
+    environment = os.environ.get("PHONICS_ENV", "development").strip().lower()
+    configured_secret = os.environ.get("PHONICS_SECRET")
+    configured_admin_password = os.environ.get("PHONICS_ADMIN_PASSWORD")
+    configured_cookie_secure = os.environ.get("PHONICS_SESSION_COOKIE_SECURE")
     app.config.from_mapping(
-        SECRET_KEY=os.environ.get("PHONICS_SECRET", "change-this-before-sharing"),
-        DATABASE=str(ROOT / "data" / "phonics.db"),
+        PHONICS_ENV=environment,
+        SECRET_KEY=configured_secret or secrets.token_urlsafe(32),
+        DATABASE=os.environ.get("PHONICS_DATABASE") or str(ROOT / "data" / "phonics.db"),
         WORDS_FILE=str(ROOT / "data" / "words.json"),
         DAILY_SETS_FILE=str(ROOT / "data" / "daily_sets.json"),
         PHONEME_EXAMPLES_FILE=str(ROOT / "data" / "phoneme_examples.json"),
         PHONEME_AUDIO_SOURCES_FILE=str(ROOT / "data" / "phoneme_audio_sources.json"),
         AUDIO_FOLDER=str(ROOT / "static" / "audio"),
-        ADMIN_PIN=os.environ.get("PHONICS_ADMIN_PIN", "2468"),
+        ADMIN_PASSWORD=configured_admin_password or "",
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SECURE=parse_bool(configured_cookie_secure, default=environment == "production"),
+        SESSION_COOKIE_SAMESITE="Lax",
         MAX_CONTENT_LENGTH=32 * 1024,
     )
     if test_config:
         app.config.update(test_config)
 
+    production = str(app.config.get("PHONICS_ENV", "development")).lower() == "production"
+    if production:
+        secret_is_configured = bool(configured_secret) if not test_config or "SECRET_KEY" not in test_config else True
+        if not secret_is_configured or not isinstance(app.config["SECRET_KEY"], str) or len(app.config["SECRET_KEY"].encode("utf-8")) < 32:
+            raise RuntimeError("生产环境必须设置至少 32 字节的 PHONICS_SECRET。")
+        admin_password_is_configured = bool(configured_admin_password) if not test_config or "ADMIN_PASSWORD" not in test_config else True
+        if not admin_password_is_configured or not isinstance(app.config["ADMIN_PASSWORD"], str) or len(app.config["ADMIN_PASSWORD"]) < 16:
+            raise RuntimeError("生产环境必须设置至少 16 个字符的 PHONICS_ADMIN_PASSWORD。")
+        if not app.config["SESSION_COOKIE_SECURE"]:
+            raise RuntimeError("生产环境必须启用 PHONICS_SESSION_COOKIE_SECURE。")
+
     content_cache = {}
+
+    def rate_limit_key():
+        forwarded = request.headers.get("X-Forwarded-For", "").split(",", 1)[0].strip()
+        return forwarded or request.remote_addr or "unknown"
+
+    limiter = Limiter(
+        key_func=rate_limit_key,
+        app=app,
+        storage_uri=app.config.get("RATELIMIT_STORAGE_URI", "memory://"),
+        default_limits=[],
+    )
+
+    @app.before_request
+    @limiter.limit("120 per minute", exempt_when=lambda: not request.path.startswith("/api/"))
+    def enforce_api_rate_limit():
+        return None
+
+    def csrf_token():
+        token = session.get("csrf_token")
+        if not token:
+            token = secrets.token_urlsafe(32)
+            session["csrf_token"] = token
+        return token
+
+    @app.context_processor
+    def inject_csrf_token():
+        return {"csrf_token": csrf_token()}
+
+    @app.before_request
+    def validate_csrf():
+        if request.method in UNSAFE_METHODS and request.path.startswith("/api/"):
+            expected = session.get("csrf_token")
+            supplied = request.headers.get("X-CSRF-Token", "")
+            if not expected or not supplied or not secrets.compare_digest(str(supplied), str(expected)):
+                return jsonify(error="请求验证失败，请刷新页面后重试。"), 403
+        return None
+
+    def ensure_database_lock():
+        handle = acquire_database_lock(
+            app.config["DATABASE"],
+            "数据库正在被另一个 Sound Step 进程使用。",
+        )
+        app.extensions["database_lock_handle"] = handle
+        atexit.register(release_database_lock, handle)
 
     def db():
         connection = sqlite3.connect(app.config["DATABASE"])
         connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA busy_timeout = 5000")
         return connection
 
     def table_columns(connection, table):
@@ -230,12 +308,26 @@ def create_app(test_config=None):
         return session.get("account_id")
 
     def require_account():
-        if not account_id():
+        user_id = account_id()
+        if not user_id:
             return None, (jsonify(error="请先进入学习者账户。"), 401)
-        return account_id(), None
+        with db() as connection:
+            exists = connection.execute("SELECT 1 FROM accounts WHERE id = ?", (user_id,)).fetchone()
+        if not exists:
+            session.clear()
+            return None, (jsonify(error="请先进入学习者账户。"), 401)
+        return user_id, None
+
+    def parent_session_active():
+        verified_at = session.get("parent_verified_at")
+        try:
+            return bool(verified_at) and time.time() - float(verified_at) <= PARENT_SESSION_TTL
+        except (TypeError, ValueError):
+            return False
 
     def require_parent():
-        if not session.get("parent_verified"):
+        if not parent_session_active():
+            session.pop("parent_verified_at", None)
             return None, (jsonify(error="请先通过家长或老师验证。"), 403)
         return True, None
 
@@ -274,18 +366,6 @@ def create_app(test_config=None):
             "attribution": entry.get("attribution", ""),
         }
 
-    def remember_question(payload, answer, word_id, target, question_type, training_mode, award_key, fill=False, choice_explanations=None):
-        session.setdefault("questions", {})
-        questions = session["questions"]
-        questions[payload["id"]] = {
-            "answer": answer, "word_id": word_id, "target": target, "type": question_type,
-            "training_mode": training_mode, "award_key": award_key, "fill": fill,
-            "choice_explanations": choice_explanations,
-        }
-        session["questions"] = questions
-        session.modified = True
-        return payload
-
     def daily_question_bundle(day_number, question_index):
         plan = daily_sets()
         day = next((item for item in plan["days"] if item["day"] == day_number), None)
@@ -320,14 +400,6 @@ def create_app(test_config=None):
             "awardKey": f"daily:{source['id']}", "questionId": source["id"],
             "fill": source["type"] == "fill", "choiceExplanations": choice_explanations,
         }
-
-    def make_daily_question(day_number, question_index):
-        bundle = daily_question_bundle(day_number, question_index)
-        if not bundle:
-            return None
-        payload, private = bundle
-        return remember_question(payload, private["answer"], private["wordId"], private["target"], private["questionType"],
-                                 private["trainingMode"], private["awardKey"], private["fill"], private["choiceExplanations"])
 
     def phoneme_example(sound):
         return phoneme_examples().get(sound)
@@ -402,14 +474,6 @@ def create_app(test_config=None):
             "trainingMode": "free", "awardKey": award_key, "questionId": None, "fill": fill,
             "choiceExplanations": choice_explanations,
         }
-
-    def build_free_question(question_type, used_ids):
-        bundle = free_question_bundle(question_type, used_ids)
-        if not bundle:
-            return None
-        payload, private = bundle
-        return remember_question(payload, private["answer"], private["wordId"], private["target"], private["questionType"],
-                                 private["trainingMode"], private["awardKey"], private["fill"], private["choiceExplanations"])
 
     def validate_phoneme_examples():
         word_map = {item["word"].lower(): item for item in words()}
@@ -523,7 +587,7 @@ def create_app(test_config=None):
 
         started_incomplete = [item for item in result if item["started"] and not item["completed"]]
         if started_incomplete:
-            recommended = max(started_incomplete, key=lambda item: item["day"])
+            recommended = min(started_incomplete, key=lambda item: item["day"])
         else:
             recommended = next((item for item in result if item["unlocked"] and not item["completed"]), result[-1])
         return result, recommended["day"], active_by_day
@@ -871,21 +935,27 @@ def create_app(test_config=None):
         return render_template("index.html", page="parent")
 
     @app.post("/api/admin/session")
+    @limiter.limit("5 per minute")
+    @limiter.limit("20 per hour")
     def parent_session():
-        pin = (request.get_json(silent=True) or {}).get("pin")
-        if pin != app.config["ADMIN_PIN"]:
-            return jsonify(error="管理 PIN 不正确。"), 403
-        session["parent_verified"] = True
+        password = (request.get_json(silent=True) or {}).get("password")
+        expected = app.config["ADMIN_PASSWORD"]
+        if not isinstance(password, str) or not secrets.compare_digest(password, expected):
+            return jsonify(error="管理密码不正确。"), 403
+        session["parent_verified_at"] = time.time()
         return jsonify(verified=True)
 
     @app.delete("/api/admin/session")
     def clear_parent_session():
-        session.pop("parent_verified", None)
+        session.pop("parent_verified_at", None)
         return "", 204
 
     @app.get("/api/admin/status")
     def parent_status():
-        return jsonify(verified=bool(session.get("parent_verified")))
+        if not parent_session_active():
+            session.pop("parent_verified_at", None)
+            return jsonify(error="管理验证已过期，请重新输入管理密码。"), 403
+        return jsonify(verified=True)
 
     @app.post("/api/admin/accounts")
     def create_account():
@@ -981,7 +1051,11 @@ def create_app(test_config=None):
         return "", 204
 
     @app.post("/api/feedback")
+    @limiter.limit("5 per hour")
     def create_feedback():
+        _, error = require_account()
+        if error:
+            return error
         data = request.get_json(silent=True) or {}
         category = (data.get("category") or "").strip()
         description = (data.get("description") or "").strip()
@@ -1061,6 +1135,8 @@ def create_app(test_config=None):
                         headers={"Content-Disposition": "attachment; filename=sound-step-feedback.csv"})
 
     @app.post("/api/login")
+    @limiter.limit("10 per minute")
+    @limiter.limit("50 per hour")
     def login():
         data = request.get_json(silent=True) or {}
         with db() as connection:
@@ -1068,6 +1144,7 @@ def create_app(test_config=None):
         if not account or not valid_pin(data.get("pin")) or not pin_matches(data["pin"], account["pin_hash"]):
             return jsonify(error="昵称或 PIN 不正确。"), 401
         session.clear()
+        # The post-login page will mint a fresh token at render time.
         session["account_id"] = account["id"]
         return jsonify(stats_for(account["id"]))
 
@@ -1127,40 +1204,6 @@ def create_app(test_config=None):
         with db() as connection:
             result, recommended_day, _ = daily_progress(connection, user_id)
         return jsonify(meta=daily_sets()["meta"], days=result, recommendedDay=recommended_day)
-
-    @app.get("/api/days/<int:day_number>/questions/<int:question_index>")
-    def daily_question(day_number, question_index):
-        user_id, error = require_account()
-        if error:
-            return error
-        with db() as connection:
-            days, recommended_day, _ = daily_progress(connection, user_id)
-            requested_day = next((item for item in days if item["day"] == day_number), None)
-            if not requested_day:
-                return jsonify(error="没有找到这一天的每日训练。"), 404
-            if not requested_day["unlocked"]:
-                return jsonify(
-                    error=requested_day["lockedReason"] or "请先完成前面的课程。",
-                    code="day_locked", day=day_number, recommendedDay=recommended_day,
-                ), 423
-        payload = make_daily_question(day_number, question_index)
-        return jsonify(payload) if payload else (jsonify(error="没有找到这道每日练习。"), 404)
-
-    @app.post("/api/free/round")
-    def free_round():
-        _, error = require_account()
-        if error:
-            return error
-        sequence = ["odd_one_out"] * 4 + ["phoneme_to_word"] * 3 + ["fill"] * 3
-        random.shuffle(sequence)
-        used, questions = set(), []
-        for question_type in sequence:
-            question = build_free_question(question_type, used)
-            if not question:
-                return jsonify(error="补充词库暂时无法组成完整训练，请稍后再试。"), 409
-            used.add(question["wordId"])
-            questions.append(question)
-        return jsonify(total=len(questions), questions=questions)
 
     @app.post("/api/practice/rounds")
     def start_or_resume_round():
@@ -1349,35 +1392,6 @@ def create_app(test_config=None):
             return error
         return jsonify(stats=stats_for(user_id), stickers=stickers_for(user_id))
 
-    @app.post("/api/answers")
-    def answer():
-        user_id, error = require_account()
-        if error:
-            return error
-        data = request.get_json(silent=True) or {}
-        question = session.get("questions", {}).pop(data.get("questionId"), None)
-        session.modified = True
-        if not question:
-            return jsonify(error="题目已失效，请重新开始。"), 400
-        submitted = str(data.get("answer", ""))
-        canonical = lambda value: re.sub(r"[\s/\[\]]", "", str(value).lower().replace(":", "ː"))
-        correct = canonical(submitted) == canonical(question["answer"]) if question["fill"] else submitted == question["answer"]
-        xp_awarded = 0
-        with db() as connection:
-            connection.execute("""INSERT INTO attempts(account_id, word_id, target_phoneme, question_id, question_type, selected_answer, is_correct, training_mode)
-                                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                               (user_id, question["word_id"], question["target"], question["award_key"].removeprefix("daily:") if question["training_mode"] == "daily" else None,
-                                question["type"], submitted, correct, question["training_mode"]))
-            if correct:
-                cursor = connection.execute("INSERT OR IGNORE INTO xp_awards(account_id, award_key, xp) VALUES (?, ?, 10)", (user_id, question["award_key"]))
-                if cursor.rowcount:
-                    xp_awarded = 10
-                    connection.execute("UPDATE accounts SET xp = xp + ? WHERE id = ?", (xp_awarded, user_id))
-        new_stickers = reconcile_stickers(user_id) if correct else []
-        return jsonify(correct=correct, correctAnswer=question["answer"], targetPhoneme=question["target"], trainingMode=question["training_mode"],
-                       choiceExplanations=question["choice_explanations"],
-                       xpAwarded=xp_awarded, newStickers=new_stickers, stats=stats_for(user_id))
-
     @app.get("/audio/<path:asset>")
     def audio(asset):
         if Path(asset).suffix not in {".mp3", ".ogg", ".m4a"}:
@@ -1407,6 +1421,11 @@ def create_app(test_config=None):
     def unavailable(_error):
         return error_response(503, "服务暂时不可用", "服务器正在恢复，请稍后重新连接。", "service_unavailable")
 
+    @app.errorhandler(429)
+    def rate_limited(_error):
+        return jsonify(error="操作过于频繁，请稍后再试。"), 429
+
+    ensure_database_lock()
     init_db()
     return app
 
@@ -1415,4 +1434,4 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8501, debug=True)
+    app.run(host="127.0.0.1", port=8501, debug=False)
