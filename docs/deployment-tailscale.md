@@ -32,7 +32,10 @@ PHONICS_SECRET=<在服务器本地生成的至少 32 字节随机值>
 PHONICS_ADMIN_PASSWORD=<在服务器本地生成的至少 16 字符管理密码>
 PHONICS_DATABASE=/var/lib/sound-step/phonics.db
 PHONICS_SESSION_COOKIE_SECURE=true
+PYTHON_BASE_IMAGE=python:3.9-slim
 ~~~
+
+如果服务器所在网络无法访问 Docker Hub，可将 `PYTHON_BASE_IMAGE` 改为可验证的区域镜像，例如 `docker.m.daocloud.io/library/python:3.9-slim`。该值只影响基础镜像来源，不改变应用运行时的 Python 版本约束；应在目标网络中先执行一次 `docker pull` 验证。
 
 生产启动会拒绝缺失或过短的密钥、过短的管理密码，以及未启用 Secure Cookie 的配置。学习者账户仍使用昵称和四位 PIN；管理入口使用长密码，不与学习者 PIN 混用。
 
