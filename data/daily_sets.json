@@ -60,162 +60,154 @@
         {
           "id": "D01-A01",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /iː/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "meet",
-              "focusPhoneme": "iː"
+              "wordId": "meet"
             },
             {
-              "wordId": "twenty",
-              "focusPhoneme": "ɪ"
+              "wordId": "twenty"
             },
             {
-              "wordId": "believe",
-              "focusPhoneme": "iː"
+              "wordId": "believe"
             }
           ],
-          "answer": "twenty"
+          "answer": "twenty",
+          "phoneme": "iː",
+          "answerPhoneme": "ɪ"
         },
         {
           "id": "D01-A02",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ɪ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "he",
-              "focusPhoneme": "iː"
+              "wordId": "he"
             },
             {
-              "wordId": "chicken",
-              "focusPhoneme": "ɪ"
+              "wordId": "chicken"
             },
             {
-              "wordId": "middle",
-              "focusPhoneme": "ɪ"
+              "wordId": "middle"
             }
           ],
-          "answer": "he"
+          "answer": "he",
+          "phoneme": "ɪ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D01-A03",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /e/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "leg",
-              "focusPhoneme": "e"
+              "wordId": "leg"
             },
             {
-              "wordId": "test",
-              "focusPhoneme": "e"
+              "wordId": "test"
             },
             {
-              "wordId": "we",
-              "focusPhoneme": "iː"
+              "wordId": "we"
             }
           ],
-          "answer": "we"
+          "answer": "we",
+          "phoneme": "e",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D01-A04",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /æ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "factory",
-              "focusPhoneme": "æ"
+              "wordId": "factory"
             },
             {
-              "wordId": "bank",
-              "focusPhoneme": "æ"
+              "wordId": "bank"
             },
             {
-              "wordId": "policewomen",
-              "focusPhoneme": "iː"
+              "wordId": "policewomen"
             }
           ],
-          "answer": "policewomen"
+          "answer": "policewomen",
+          "phoneme": "æ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D01-A05",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ɑː/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "glass",
-              "focusPhoneme": "ɑː"
+              "wordId": "glass"
             },
             {
-              "wordId": "green",
-              "focusPhoneme": "iː"
+              "wordId": "green"
             },
             {
-              "wordId": "are",
-              "focusPhoneme": "ɑː"
+              "wordId": "are"
             }
           ],
-          "answer": "green"
+          "answer": "green",
+          "phoneme": "ɑː",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D01-A06",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ɒ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "museum",
-              "focusPhoneme": "iː"
+              "wordId": "museum"
             },
             {
-              "wordId": "australia",
-              "focusPhoneme": "ɒ"
+              "wordId": "australia"
             },
             {
-              "wordId": "what",
-              "focusPhoneme": "ɒ"
+              "wordId": "what"
             }
           ],
-          "answer": "museum"
+          "answer": "museum",
+          "phoneme": "ɒ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D01-A07",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ɔː/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "feed",
-              "focusPhoneme": "iː"
+              "wordId": "feed"
             },
             {
-              "wordId": "shorts",
-              "focusPhoneme": "ɔː"
+              "wordId": "shorts"
             },
             {
-              "wordId": "drawing",
-              "focusPhoneme": "ɔː"
+              "wordId": "drawing"
             }
           ],
-          "answer": "feed"
+          "answer": "feed",
+          "phoneme": "ɔː",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D01-A08",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ʊ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "weekend",
-              "focusPhoneme": "iː"
+              "wordId": "weekend"
             },
             {
-              "wordId": "put",
-              "focusPhoneme": "ʊ"
+              "wordId": "put"
             },
             {
-              "wordId": "occupation",
-              "focusPhoneme": "ʊ"
+              "wordId": "occupation"
             }
           ],
-          "answer": "weekend"
+          "answer": "weekend",
+          "phoneme": "ʊ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D01-B01",
@@ -385,162 +377,154 @@
         {
           "id": "D02-A01",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /uː/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "bedroom",
-              "focusPhoneme": "uː"
+              "wordId": "bedroom"
             },
             {
-              "wordId": "thirteen",
-              "focusPhoneme": "iː"
+              "wordId": "thirteen"
             },
             {
-              "wordId": "noon",
-              "focusPhoneme": "uː"
+              "wordId": "noon"
             }
           ],
-          "answer": "thirteen"
+          "answer": "thirteen",
+          "phoneme": "uː",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D02-A02",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ʌ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "month",
-              "focusPhoneme": "ʌ"
+              "wordId": "month"
             },
             {
-              "wordId": "speak",
-              "focusPhoneme": "iː"
+              "wordId": "speak"
             },
             {
-              "wordId": "brother",
-              "focusPhoneme": "ʌ"
+              "wordId": "brother"
             }
           ],
-          "answer": "speak"
+          "answer": "speak",
+          "phoneme": "ʌ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D02-A03",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ɜː/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "surf",
-              "focusPhoneme": "ɜː"
+              "wordId": "surf"
             },
             {
-              "wordId": "t-shirt",
-              "focusPhoneme": "ɜː"
+              "wordId": "t-shirt"
             },
             {
-              "wordId": "evening",
-              "focusPhoneme": "iː"
+              "wordId": "evening"
             }
           ],
-          "answer": "evening"
+          "answer": "evening",
+          "phoneme": "ɜː",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D02-A04",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ə/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "children",
-              "focusPhoneme": "ə"
+              "wordId": "children"
             },
             {
-              "wordId": "important",
-              "focusPhoneme": "ə"
+              "wordId": "important"
             },
             {
-              "wordId": "sheep",
-              "focusPhoneme": "iː"
+              "wordId": "sheep"
             }
           ],
-          "answer": "sheep"
+          "answer": "sheep",
+          "phoneme": "ə",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D02-A05",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /eɪ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "greeting",
-              "focusPhoneme": "iː"
+              "wordId": "greeting"
             },
             {
-              "wordId": "stomachache",
-              "focusPhoneme": "eɪ"
+              "wordId": "stomachache"
             },
             {
-              "wordId": "headache",
-              "focusPhoneme": "eɪ"
+              "wordId": "headache"
             }
           ],
-          "answer": "greeting"
+          "answer": "greeting",
+          "phoneme": "eɪ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D02-A06",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /aɪ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "smile",
-              "focusPhoneme": "aɪ"
+              "wordId": "smile"
             },
             {
-              "wordId": "fifteen",
-              "focusPhoneme": "iː"
+              "wordId": "fifteen"
             },
             {
-              "wordId": "cry",
-              "focusPhoneme": "aɪ"
+              "wordId": "cry"
             }
           ],
-          "answer": "fifteen"
+          "answer": "fifteen",
+          "phoneme": "aɪ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D02-A07",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ɔɪ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "police-station",
-              "focusPhoneme": "iː"
+              "wordId": "police-station"
             },
             {
-              "wordId": "enjoy",
-              "focusPhoneme": "ɔɪ"
+              "wordId": "enjoy"
             },
             {
-              "wordId": "toy",
-              "focusPhoneme": "ɔɪ"
+              "wordId": "toy"
             }
           ],
-          "answer": "police-station"
+          "answer": "police-station",
+          "phoneme": "ɔɪ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D02-A08",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /əʊ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "keep",
-              "focusPhoneme": "iː"
+              "wordId": "keep"
             },
             {
-              "wordId": "slow",
-              "focusPhoneme": "əʊ"
+              "wordId": "slow"
             },
             {
-              "wordId": "below",
-              "focusPhoneme": "əʊ"
+              "wordId": "below"
             }
           ],
-          "answer": "keep"
+          "answer": "keep",
+          "phoneme": "əʊ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D02-B01",
@@ -710,162 +694,154 @@
         {
           "id": "D03-A01",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /aʊ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "crowded",
-              "focusPhoneme": "aʊ"
+              "wordId": "crowded"
             },
             {
-              "wordId": "people",
-              "focusPhoneme": "iː"
+              "wordId": "people"
             },
             {
-              "wordId": "shower",
-              "focusPhoneme": "aʊ"
+              "wordId": "shower"
             }
           ],
-          "answer": "people"
+          "answer": "people",
+          "phoneme": "aʊ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D03-A02",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ɪə/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "here",
-              "focusPhoneme": "ɪə"
+              "wordId": "here"
             },
             {
-              "wordId": "meeting",
-              "focusPhoneme": "iː"
+              "wordId": "meeting"
             },
             {
-              "wordId": "year",
-              "focusPhoneme": "ɪə"
+              "wordId": "year"
             }
           ],
-          "answer": "meeting"
+          "answer": "meeting",
+          "phoneme": "ɪə",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D03-A03",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /eə/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "season",
-              "focusPhoneme": "iː"
+              "wordId": "season"
             },
             {
-              "wordId": "careful",
-              "focusPhoneme": "eə"
+              "wordId": "careful"
             },
             {
-              "wordId": "where",
-              "focusPhoneme": "eə"
+              "wordId": "where"
             }
           ],
-          "answer": "season"
+          "answer": "season",
+          "phoneme": "eə",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D03-A04",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /p/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "purple",
-              "focusPhoneme": "p"
+              "wordId": "purple"
             },
             {
-              "wordId": "space",
-              "focusPhoneme": "p"
+              "wordId": "space"
             },
             {
-              "wordId": "secret",
-              "focusPhoneme": "iː"
+              "wordId": "secret"
             }
           ],
-          "answer": "secret"
+          "answer": "secret",
+          "phoneme": "p",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D03-A05",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /b/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "beach",
-              "focusPhoneme": "b"
+              "wordId": "beach"
             },
             {
-              "wordId": "hamburger",
-              "focusPhoneme": "b"
+              "wordId": "hamburger"
             },
             {
-              "wordId": "tea",
-              "focusPhoneme": "iː"
+              "wordId": "tea"
             }
           ],
-          "answer": "tea"
+          "answer": "tea",
+          "phoneme": "b",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D03-A06",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /t/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "internet",
-              "focusPhoneme": "t"
+              "wordId": "internet"
             },
             {
-              "wordId": "seem",
-              "focusPhoneme": "iː"
+              "wordId": "seem"
             },
             {
-              "wordId": "excited",
-              "focusPhoneme": "t"
+              "wordId": "excited"
             }
           ],
-          "answer": "seem"
+          "answer": "seem",
+          "phoneme": "t",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D03-A07",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /d/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "email",
-              "focusPhoneme": "iː"
+              "wordId": "email"
             },
             {
-              "wordId": "lady",
-              "focusPhoneme": "d"
+              "wordId": "lady"
             },
             {
-              "wordId": "yesterday",
-              "focusPhoneme": "d"
+              "wordId": "yesterday"
             }
           ],
-          "answer": "email"
+          "answer": "email",
+          "phoneme": "d",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D03-A08",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /k/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "be",
-              "focusPhoneme": "iː"
+              "wordId": "be"
             },
             {
-              "wordId": "coke",
-              "focusPhoneme": "k"
+              "wordId": "coke"
             },
             {
-              "wordId": "record",
-              "focusPhoneme": "k"
+              "wordId": "record"
             }
           ],
-          "answer": "be"
+          "answer": "be",
+          "phoneme": "k",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D03-B01",
@@ -1035,162 +1011,154 @@
         {
           "id": "D04-A01",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ɡ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "big",
-              "focusPhoneme": "ɡ"
+              "wordId": "big"
             },
             {
-              "wordId": "go",
-              "focusPhoneme": "ɡ"
+              "wordId": "go"
             },
             {
-              "wordId": "meal",
-              "focusPhoneme": "iː"
+              "wordId": "meal"
             }
           ],
-          "answer": "meal"
+          "answer": "meal",
+          "phoneme": "ɡ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D04-A02",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /f/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "gift",
-              "focusPhoneme": "f"
+              "wordId": "gift"
             },
             {
-              "wordId": "fish",
-              "focusPhoneme": "f"
+              "wordId": "fish"
             },
             {
-              "wordId": "street",
-              "focusPhoneme": "iː"
+              "wordId": "street"
             }
           ],
-          "answer": "street"
+          "answer": "street",
+          "phoneme": "f",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D04-A03",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /v/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "need",
-              "focusPhoneme": "iː"
+              "wordId": "need"
             },
             {
-              "wordId": "eleven",
-              "focusPhoneme": "v"
+              "wordId": "eleven"
             },
             {
-              "wordId": "expensive",
-              "focusPhoneme": "v"
+              "wordId": "expensive"
             }
           ],
-          "answer": "need"
+          "answer": "need",
+          "phoneme": "v",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D04-A04",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /θ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "mouth",
-              "focusPhoneme": "θ"
+              "wordId": "mouth"
             },
             {
-              "wordId": "anything",
-              "focusPhoneme": "θ"
+              "wordId": "anything"
             },
             {
-              "wordId": "field",
-              "focusPhoneme": "iː"
+              "wordId": "field"
             }
           ],
-          "answer": "field"
+          "answer": "field",
+          "phoneme": "θ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D04-A05",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ð/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "without",
-              "focusPhoneme": "ð"
+              "wordId": "without"
             },
             {
-              "wordId": "clothes",
-              "focusPhoneme": "ð"
+              "wordId": "clothes"
             },
             {
-              "wordId": "weekday",
-              "focusPhoneme": "iː"
+              "wordId": "weekday"
             }
           ],
-          "answer": "weekday"
+          "answer": "weekday",
+          "phoneme": "ð",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D04-A06",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /s/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "feet",
-              "focusPhoneme": "iː"
+              "wordId": "feet"
             },
             {
-              "wordId": "snow",
-              "focusPhoneme": "s"
+              "wordId": "snow"
             },
             {
-              "wordId": "reporter",
-              "focusPhoneme": "s"
+              "wordId": "reporter"
             }
           ],
-          "answer": "feet"
+          "answer": "feet",
+          "phoneme": "s",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D04-A07",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /z/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "sometimes",
-              "focusPhoneme": "z"
+              "wordId": "sometimes"
             },
             {
-              "wordId": "each",
-              "focusPhoneme": "iː"
+              "wordId": "each"
             },
             {
-              "wordId": "example",
-              "focusPhoneme": "z"
+              "wordId": "example"
             }
           ],
-          "answer": "each"
+          "answer": "each",
+          "phoneme": "z",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D04-A08",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ʃ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "eighteen",
-              "focusPhoneme": "iː"
+              "wordId": "eighteen"
             },
             {
-              "wordId": "push",
-              "focusPhoneme": "ʃ"
+              "wordId": "push"
             },
             {
-              "wordId": "short-cut",
-              "focusPhoneme": "ʃ"
+              "wordId": "short-cut"
             }
           ],
-          "answer": "eighteen"
+          "answer": "eighteen",
+          "phoneme": "ʃ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D04-B01",
@@ -1360,162 +1328,154 @@
         {
           "id": "D05-A01",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /tʃ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "jeans",
-              "focusPhoneme": "iː"
+              "wordId": "jeans"
             },
             {
-              "wordId": "chair",
-              "focusPhoneme": "tʃ"
+              "wordId": "chair"
             },
             {
-              "wordId": "teach",
-              "focusPhoneme": "tʃ"
+              "wordId": "teach"
             }
           ],
-          "answer": "jeans"
+          "answer": "jeans",
+          "phoneme": "tʃ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D05-A02",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /dʒ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "village",
-              "focusPhoneme": "dʒ"
+              "wordId": "village"
             },
             {
-              "wordId": "machine",
-              "focusPhoneme": "iː"
+              "wordId": "machine"
             },
             {
-              "wordId": "job",
-              "focusPhoneme": "dʒ"
+              "wordId": "job"
             }
           ],
-          "answer": "machine"
+          "answer": "machine",
+          "phoneme": "dʒ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D05-A03",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /m/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "problem",
-              "focusPhoneme": "m"
+              "wordId": "problem"
             },
             {
-              "wordId": "leave",
-              "focusPhoneme": "iː"
+              "wordId": "leave"
             },
             {
-              "wordId": "swim",
-              "focusPhoneme": "m"
+              "wordId": "swim"
             }
           ],
-          "answer": "leave"
+          "answer": "leave",
+          "phoneme": "m",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D05-A04",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /n/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "ancient",
-              "focusPhoneme": "n"
+              "wordId": "ancient"
             },
             {
-              "wordId": "winter",
-              "focusPhoneme": "n"
+              "wordId": "winter"
             },
             {
-              "wordId": "she",
-              "focusPhoneme": "iː"
+              "wordId": "she"
             }
           ],
-          "answer": "she"
+          "answer": "she",
+          "phoneme": "n",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D05-A05",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ŋ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "degree",
-              "focusPhoneme": "iː"
+              "wordId": "degree"
             },
             {
-              "wordId": "drink",
-              "focusPhoneme": "ŋ"
+              "wordId": "drink"
             },
             {
-              "wordId": "angry",
-              "focusPhoneme": "ŋ"
+              "wordId": "angry"
             }
           ],
-          "answer": "degree"
+          "answer": "degree",
+          "phoneme": "ŋ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D05-A06",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /h/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "help",
-              "focusPhoneme": "h"
+              "wordId": "help"
             },
             {
-              "wordId": "me",
-              "focusPhoneme": "iː"
+              "wordId": "me"
             },
             {
-              "wordId": "hometown",
-              "focusPhoneme": "h"
+              "wordId": "hometown"
             }
           ],
-          "answer": "me"
+          "answer": "me",
+          "phoneme": "h",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D05-A07",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /l/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "finally",
-              "focusPhoneme": "l"
+              "wordId": "finally"
             },
             {
-              "wordId": "plan",
-              "focusPhoneme": "l"
+              "wordId": "plan"
             },
             {
-              "wordId": "ski",
-              "focusPhoneme": "iː"
+              "wordId": "ski"
             }
           ],
-          "answer": "ski"
+          "answer": "ski",
+          "phoneme": "l",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D05-A08",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /r/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "grandma",
-              "focusPhoneme": "r"
+              "wordId": "grandma"
             },
             {
-              "wordId": "teacher",
-              "focusPhoneme": "iː"
+              "wordId": "teacher"
             },
             {
-              "wordId": "break",
-              "focusPhoneme": "r"
+              "wordId": "break"
             }
           ],
-          "answer": "teacher"
+          "answer": "teacher",
+          "phoneme": "r",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D05-B01",
@@ -1685,162 +1645,154 @@
         {
           "id": "D06-A01",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /j/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "you",
-              "focusPhoneme": "j"
+              "wordId": "you"
             },
             {
-              "wordId": "tree",
-              "focusPhoneme": "iː"
+              "wordId": "tree"
             },
             {
-              "wordId": "new",
-              "focusPhoneme": "j"
+              "wordId": "new"
             }
           ],
-          "answer": "tree"
+          "answer": "tree",
+          "phoneme": "j",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D06-A02",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /w/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "work",
-              "focusPhoneme": "w"
+              "wordId": "work"
             },
             {
-              "wordId": "policewoman",
-              "focusPhoneme": "w"
+              "wordId": "policewoman"
             },
             {
-              "wordId": "fever",
-              "focusPhoneme": "iː"
+              "wordId": "fever"
             }
           ],
-          "answer": "fever"
+          "answer": "fever",
+          "phoneme": "w",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D06-A03",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /iː/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "between",
-              "focusPhoneme": "iː"
+              "wordId": "between"
             },
             {
-              "wordId": "pupil",
-              "focusPhoneme": "ɪ"
+              "wordId": "pupil"
             },
             {
-              "wordId": "deep",
-              "focusPhoneme": "iː"
+              "wordId": "deep"
             }
           ],
-          "answer": "pupil"
+          "answer": "pupil",
+          "phoneme": "iː",
+          "answerPhoneme": "ɪ"
         },
         {
           "id": "D06-A04",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ɪ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "still",
-              "focusPhoneme": "ɪ"
+              "wordId": "still"
             },
             {
-              "wordId": "tv",
-              "focusPhoneme": "iː"
+              "wordId": "tv"
             },
             {
-              "wordId": "dessert",
-              "focusPhoneme": "ɪ"
+              "wordId": "dessert"
             }
           ],
-          "answer": "tv"
+          "answer": "tv",
+          "phoneme": "ɪ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D06-A05",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /e/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "remember",
-              "focusPhoneme": "e"
+              "wordId": "remember"
             },
             {
-              "wordId": "cheap",
-              "focusPhoneme": "iː"
+              "wordId": "cheap"
             },
             {
-              "wordId": "friend",
-              "focusPhoneme": "e"
+              "wordId": "friend"
             }
           ],
-          "answer": "cheap"
+          "answer": "cheap",
+          "phoneme": "e",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D06-A06",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /æ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "man",
-              "focusPhoneme": "æ"
+              "wordId": "man"
             },
             {
-              "wordId": "three",
-              "focusPhoneme": "iː"
+              "wordId": "three"
             },
             {
-              "wordId": "snack",
-              "focusPhoneme": "æ"
+              "wordId": "snack"
             }
           ],
-          "answer": "three"
+          "answer": "three",
+          "phoneme": "æ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D06-A07",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ɑː/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "reunion",
-              "focusPhoneme": "iː"
+              "wordId": "reunion"
             },
             {
-              "wordId": "march",
-              "focusPhoneme": "ɑː"
+              "wordId": "march"
             },
             {
-              "wordId": "half",
-              "focusPhoneme": "ɑː"
+              "wordId": "half"
             }
           ],
-          "answer": "reunion"
+          "answer": "reunion",
+          "phoneme": "ɑː",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D06-A08",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ɒ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "want",
-              "focusPhoneme": "ɒ"
+              "wordId": "want"
             },
             {
-              "wordId": "crossing",
-              "focusPhoneme": "ɒ"
+              "wordId": "crossing"
             },
             {
-              "wordId": "please",
-              "focusPhoneme": "iː"
+              "wordId": "please"
             }
           ],
-          "answer": "please"
+          "answer": "please",
+          "phoneme": "ɒ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D06-B01",
@@ -2010,162 +1962,154 @@
         {
           "id": "D07-A01",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ɔː/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "for",
-              "focusPhoneme": "ɔː"
+              "wordId": "for"
             },
             {
-              "wordId": "fourth",
-              "focusPhoneme": "ɔː"
+              "wordId": "fourth"
             },
             {
-              "wordId": "maybe",
-              "focusPhoneme": "iː"
+              "wordId": "maybe"
             }
           ],
-          "answer": "maybe"
+          "answer": "maybe",
+          "phoneme": "ɔː",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D07-A02",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ʊ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "took",
-              "focusPhoneme": "ʊ"
+              "wordId": "took"
             },
             {
-              "wordId": "should",
-              "focusPhoneme": "ʊ"
+              "wordId": "should"
             },
             {
-              "wordId": "clean",
-              "focusPhoneme": "iː"
+              "wordId": "clean"
             }
           ],
-          "answer": "clean"
+          "answer": "clean",
+          "phoneme": "ʊ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D07-A03",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /uː/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "tool",
-              "focusPhoneme": "uː"
+              "wordId": "tool"
             },
             {
-              "wordId": "use",
-              "focusPhoneme": "uː"
+              "wordId": "use"
             },
             {
-              "wordId": "bean",
-              "focusPhoneme": "iː"
+              "wordId": "bean"
             }
           ],
-          "answer": "bean"
+          "answer": "bean",
+          "phoneme": "uː",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D07-A04",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ʌ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "one",
-              "focusPhoneme": "ʌ"
+              "wordId": "one"
             },
             {
-              "wordId": "feel",
-              "focusPhoneme": "iː"
+              "wordId": "feel"
             },
             {
-              "wordId": "umbrella",
-              "focusPhoneme": "ʌ"
+              "wordId": "umbrella"
             }
           ],
-          "answer": "feel"
+          "answer": "feel",
+          "phoneme": "ʌ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D07-A05",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ɜː/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "ice-cream",
-              "focusPhoneme": "iː"
+              "wordId": "ice-cream"
             },
             {
-              "wordId": "hurt",
-              "focusPhoneme": "ɜː"
+              "wordId": "hurt"
             },
             {
-              "wordId": "thirty",
-              "focusPhoneme": "ɜː"
+              "wordId": "thirty"
             }
           ],
-          "answer": "ice-cream"
+          "answer": "ice-cream",
+          "phoneme": "ɜː",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D07-A06",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ə/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "sentence",
-              "focusPhoneme": "ə"
+              "wordId": "sentence"
             },
             {
-              "wordId": "sleep",
-              "focusPhoneme": "iː"
+              "wordId": "sleep"
             },
             {
-              "wordId": "tired",
-              "focusPhoneme": "ə"
+              "wordId": "tired"
             }
           ],
-          "answer": "sleep"
+          "answer": "sleep",
+          "phoneme": "ə",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D07-A07",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /eɪ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "least",
-              "focusPhoneme": "iː"
+              "wordId": "least"
             },
             {
-              "wordId": "straight",
-              "focusPhoneme": "eɪ"
+              "wordId": "straight"
             },
             {
-              "wordId": "friday",
-              "focusPhoneme": "eɪ"
+              "wordId": "friday"
             }
           ],
-          "answer": "least"
+          "answer": "least",
+          "phoneme": "eɪ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D07-A08",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /aɪ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "see",
-              "focusPhoneme": "iː"
+              "wordId": "see"
             },
             {
-              "wordId": "surprise",
-              "focusPhoneme": "aɪ"
+              "wordId": "surprise"
             },
             {
-              "wordId": "dry",
-              "focusPhoneme": "aɪ"
+              "wordId": "dry"
             }
           ],
-          "answer": "see"
+          "answer": "see",
+          "phoneme": "aɪ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D07-B01",
@@ -2335,162 +2279,154 @@
         {
           "id": "D08-A01",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ɔɪ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "toy",
-              "focusPhoneme": "ɔɪ"
+              "wordId": "toy"
             },
             {
-              "wordId": "really",
-              "focusPhoneme": "iː"
+              "wordId": "really"
             },
             {
-              "wordId": "noisy",
-              "focusPhoneme": "ɔɪ"
+              "wordId": "noisy"
             }
           ],
-          "answer": "really"
+          "answer": "really",
+          "phoneme": "ɔɪ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D08-A02",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /əʊ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "sweet",
-              "focusPhoneme": "iː"
+              "wordId": "sweet"
             },
             {
-              "wordId": "open",
-              "focusPhoneme": "əʊ"
+              "wordId": "open"
             },
             {
-              "wordId": "telephone",
-              "focusPhoneme": "əʊ"
+              "wordId": "telephone"
             }
           ],
-          "answer": "sweet"
+          "answer": "sweet",
+          "phoneme": "əʊ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D08-A03",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /aʊ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "round",
-              "focusPhoneme": "aʊ"
+              "wordId": "round"
             },
             {
-              "wordId": "outdoors",
-              "focusPhoneme": "aʊ"
+              "wordId": "outdoors"
             },
             {
-              "wordId": "read",
-              "focusPhoneme": "iː"
+              "wordId": "read"
             }
           ],
-          "answer": "read"
+          "answer": "read",
+          "phoneme": "aʊ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D08-A04",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ɪə/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "team",
-              "focusPhoneme": "iː"
+              "wordId": "team"
             },
             {
-              "wordId": "cheer",
-              "focusPhoneme": "ɪə"
+              "wordId": "cheer"
             },
             {
-              "wordId": "experience",
-              "focusPhoneme": "ɪə"
+              "wordId": "experience"
             }
           ],
-          "answer": "team"
+          "answer": "team",
+          "phoneme": "ɪə",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D08-A05",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /eə/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "feeder",
-              "focusPhoneme": "iː"
+              "wordId": "feeder"
             },
             {
-              "wordId": "hair",
-              "focusPhoneme": "eə"
+              "wordId": "hair"
             },
             {
-              "wordId": "air",
-              "focusPhoneme": "eə"
+              "wordId": "air"
             }
           ],
-          "answer": "feeder"
+          "answer": "feeder",
+          "phoneme": "eə",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D08-A06",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /p/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "helpful",
-              "focusPhoneme": "p"
+              "wordId": "helpful"
             },
             {
-              "wordId": "between",
-              "focusPhoneme": "iː"
+              "wordId": "between"
             },
             {
-              "wordId": "pick",
-              "focusPhoneme": "p"
+              "wordId": "pick"
             }
           ],
-          "answer": "between"
+          "answer": "between",
+          "phoneme": "p",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D08-A07",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /b/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "thirteen",
-              "focusPhoneme": "iː"
+              "wordId": "thirteen"
             },
             {
-              "wordId": "bed",
-              "focusPhoneme": "b"
+              "wordId": "bed"
             },
             {
-              "wordId": "beautiful",
-              "focusPhoneme": "b"
+              "wordId": "beautiful"
             }
           ],
-          "answer": "thirteen"
+          "answer": "thirteen",
+          "phoneme": "b",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D08-A08",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /t/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "star",
-              "focusPhoneme": "t"
+              "wordId": "star"
             },
             {
-              "wordId": "keep",
-              "focusPhoneme": "iː"
+              "wordId": "keep"
             },
             {
-              "wordId": "after",
-              "focusPhoneme": "t"
+              "wordId": "after"
             }
           ],
-          "answer": "keep"
+          "answer": "keep",
+          "phoneme": "t",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D08-B01",
@@ -2660,162 +2596,154 @@
         {
           "id": "D09-A01",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /d/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "hundred",
-              "focusPhoneme": "d"
+              "wordId": "hundred"
             },
             {
-              "wordId": "leave",
-              "focusPhoneme": "iː"
+              "wordId": "leave"
             },
             {
-              "wordId": "wide",
-              "focusPhoneme": "d"
+              "wordId": "wide"
             }
           ],
-          "answer": "leave"
+          "answer": "leave",
+          "phoneme": "d",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D09-A02",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /k/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "eighteen",
-              "focusPhoneme": "iː"
+              "wordId": "eighteen"
             },
             {
-              "wordId": "lake",
-              "focusPhoneme": "k"
+              "wordId": "lake"
             },
             {
-              "wordId": "because",
-              "focusPhoneme": "k"
+              "wordId": "because"
             }
           ],
-          "answer": "eighteen"
+          "answer": "eighteen",
+          "phoneme": "k",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D09-A03",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ɡ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "seem",
-              "focusPhoneme": "iː"
+              "wordId": "seem"
             },
             {
-              "wordId": "great",
-              "focusPhoneme": "ɡ"
+              "wordId": "great"
             },
             {
-              "wordId": "gate",
-              "focusPhoneme": "ɡ"
+              "wordId": "gate"
             }
           ],
-          "answer": "seem"
+          "answer": "seem",
+          "phoneme": "ɡ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D09-A04",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /f/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "find",
-              "focusPhoneme": "f"
+              "wordId": "find"
             },
             {
-              "wordId": "difference",
-              "focusPhoneme": "f"
+              "wordId": "difference"
             },
             {
-              "wordId": "bean",
-              "focusPhoneme": "iː"
+              "wordId": "bean"
             }
           ],
-          "answer": "bean"
+          "answer": "bean",
+          "phoneme": "f",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D09-A05",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /v/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "seven",
-              "focusPhoneme": "v"
+              "wordId": "seven"
             },
             {
-              "wordId": "me",
-              "focusPhoneme": "iː"
+              "wordId": "me"
             },
             {
-              "wordId": "favourite",
-              "focusPhoneme": "v"
+              "wordId": "favourite"
             }
           ],
-          "answer": "me"
+          "answer": "me",
+          "phoneme": "v",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D09-A06",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /θ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "bathroom",
-              "focusPhoneme": "θ"
+              "wordId": "bathroom"
             },
             {
-              "wordId": "policewoman",
-              "focusPhoneme": "iː"
+              "wordId": "policewoman"
             },
             {
-              "wordId": "third",
-              "focusPhoneme": "θ"
+              "wordId": "third"
             }
           ],
-          "answer": "policewoman"
+          "answer": "policewoman",
+          "phoneme": "θ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D09-A07",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ð/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "them",
-              "focusPhoneme": "ð"
+              "wordId": "them"
             },
             {
-              "wordId": "then",
-              "focusPhoneme": "ð"
+              "wordId": "then"
             },
             {
-              "wordId": "people",
-              "focusPhoneme": "iː"
+              "wordId": "people"
             }
           ],
-          "answer": "people"
+          "answer": "people",
+          "phoneme": "ð",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D09-A08",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /s/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "start",
-              "focusPhoneme": "s"
+              "wordId": "start"
             },
             {
-              "wordId": "restaurant",
-              "focusPhoneme": "s"
+              "wordId": "restaurant"
             },
             {
-              "wordId": "three",
-              "focusPhoneme": "iː"
+              "wordId": "three"
             }
           ],
-          "answer": "three"
+          "answer": "three",
+          "phoneme": "s",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D09-B01",
@@ -2985,162 +2913,154 @@
         {
           "id": "D10-A01",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /z/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "wednesday",
-              "focusPhoneme": "z"
+              "wordId": "wednesday"
             },
             {
-              "wordId": "those",
-              "focusPhoneme": "z"
+              "wordId": "those"
             },
             {
-              "wordId": "reunion",
-              "focusPhoneme": "iː"
+              "wordId": "reunion"
             }
           ],
-          "answer": "reunion"
+          "answer": "reunion",
+          "phoneme": "z",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D10-A02",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ʃ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "need",
-              "focusPhoneme": "iː"
+              "wordId": "need"
             },
             {
-              "wordId": "direction",
-              "focusPhoneme": "ʃ"
+              "wordId": "direction"
             },
             {
-              "wordId": "fresh",
-              "focusPhoneme": "ʃ"
+              "wordId": "fresh"
             }
           ],
-          "answer": "need"
+          "answer": "need",
+          "phoneme": "ʃ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D10-A03",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /tʃ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "china",
-              "focusPhoneme": "tʃ"
+              "wordId": "china"
             },
             {
-              "wordId": "meal",
-              "focusPhoneme": "iː"
+              "wordId": "meal"
             },
             {
-              "wordId": "chess",
-              "focusPhoneme": "tʃ"
+              "wordId": "chess"
             }
           ],
-          "answer": "meal"
+          "answer": "meal",
+          "phoneme": "tʃ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D10-A04",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /dʒ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "jump",
-              "focusPhoneme": "dʒ"
+              "wordId": "jump"
             },
             {
-              "wordId": "jacket",
-              "focusPhoneme": "dʒ"
+              "wordId": "jacket"
             },
             {
-              "wordId": "police-station",
-              "focusPhoneme": "iː"
+              "wordId": "police-station"
             }
           ],
-          "answer": "police-station"
+          "answer": "police-station",
+          "phoneme": "dʒ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D10-A05",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /m/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "something",
-              "focusPhoneme": "m"
+              "wordId": "something"
             },
             {
-              "wordId": "cheap",
-              "focusPhoneme": "iː"
+              "wordId": "cheap"
             },
             {
-              "wordId": "simple",
-              "focusPhoneme": "m"
+              "wordId": "simple"
             }
           ],
-          "answer": "cheap"
+          "answer": "cheap",
+          "phoneme": "m",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D10-A06",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /n/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "pencil",
-              "focusPhoneme": "n"
+              "wordId": "pencil"
             },
             {
-              "wordId": "monday",
-              "focusPhoneme": "n"
+              "wordId": "monday"
             },
             {
-              "wordId": "teach",
-              "focusPhoneme": "iː"
+              "wordId": "teach"
             }
           ],
-          "answer": "teach"
+          "answer": "teach",
+          "phoneme": "n",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D10-A07",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /ŋ/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "along",
-              "focusPhoneme": "ŋ"
+              "wordId": "along"
             },
             {
-              "wordId": "team",
-              "focusPhoneme": "iː"
+              "wordId": "team"
             },
             {
-              "wordId": "talking",
-              "focusPhoneme": "ŋ"
+              "wordId": "talking"
             }
           ],
-          "answer": "team"
+          "answer": "team",
+          "phoneme": "ŋ",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D10-A08",
           "type": "odd_one_out",
-          "prompt": "选出目标音素不同的一项。",
+          "prompt": "听三个单词，辨别 /h/ 音，选出发音不同的一项。",
           "choices": [
             {
-              "wordId": "has",
-              "focusPhoneme": "h"
+              "wordId": "has"
             },
             {
-              "wordId": "sleep",
-              "focusPhoneme": "iː"
+              "wordId": "sleep"
             },
             {
-              "wordId": "who",
-              "focusPhoneme": "h"
+              "wordId": "who"
             }
           ],
-          "answer": "sleep"
+          "answer": "sleep",
+          "phoneme": "h",
+          "answerPhoneme": "iː"
         },
         {
           "id": "D10-B01",

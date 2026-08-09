@@ -143,8 +143,11 @@ class TutorApiTest(unittest.TestCase):
         self.create_and_login()
         question = self.client.get("/api/days/1/questions/0").json
         self.assertNotIn("answer", question)
+        self.assertNotIn("answerPhoneme", question)
+        self.assertEqual(question["phoneme"], "æ")
+        self.assertEqual(question["prompt"], "听三个单词，辨别 /æ/ 音，选出发音不同的一项。")
         self.assertNotIn("ipa", question["choices"][0])
-        self.assertNotIn("focusPhoneme", question["choices"][0])
+        self.assertTrue(all("focusPhoneme" not in choice for choice in question["choices"]))
         result = self.client.post("/api/answers", json={"questionId": question["id"], "answer": "hat"})
         self.assertTrue(result.json["correct"])
         self.assertEqual(result.json["xpAwarded"], 10)
@@ -248,6 +251,9 @@ class FreeTrainingApiTest(unittest.TestCase):
         self.assertEqual(sum(question["type"] == "odd_one_out" for question in questions), 4)
         self.assertEqual(sum(question["type"] == "phoneme_to_word" for question in questions), 3)
         self.assertEqual(sum(question["type"] == "fill" for question in questions), 3)
+        odd_questions = [question for question in questions if question["type"] == "odd_one_out"]
+        self.assertTrue(all("/" in question["prompt"] and "音" in question["prompt"] for question in odd_questions))
+        self.assertTrue(all("focusPhoneme" not in choice for question in odd_questions for choice in question["choices"]))
 
 
 class PersistentPracticeApiTest(unittest.TestCase):
@@ -284,6 +290,9 @@ class PersistentPracticeApiTest(unittest.TestCase):
         self.assertEqual(started.status_code, 200)
         first = started.json["round"]
         self.assertNotIn("answer", first["question"])
+        self.assertNotIn("answerPhoneme", first["question"])
+        self.assertEqual(first["question"]["prompt"], "听三个单词，辨别 /æ/ 音，选出发音不同的一项。")
+        self.assertTrue(all("focusPhoneme" not in choice for choice in first["question"]["choices"]))
         second_client = self.app.test_client()
         self.assertEqual(second_client.post("/api/login", json={"nickname": "Mia", "pin": "1234"}).status_code, 200)
         resumed = self.post_round("daily", 1, second_client)

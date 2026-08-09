@@ -293,16 +293,19 @@ def create_app(test_config=None):
             return None
         source = day["questions"][question_index]
         word_map = {word["id"]: word for word in words()}
-        payload = {key: value for key, value in source.items() if key != "answer"}
+        payload = {key: value for key, value in source.items() if key not in {"answer", "answerPhoneme"}}
         word_id = source.get("wordId", source["answer"])
         target = ""
         choice_explanations = None
         if source["type"] == "odd_one_out":
             payload["choices"] = [{"id": choice["wordId"], "label": word_map[choice["wordId"]]["word"],
                                    "audioUrl": audio_url(word_map[choice["wordId"]].get("audio"))} for choice in source["choices"]]
-            target = next(choice["focusPhoneme"] for choice in source["choices"] if choice["wordId"] == source["answer"])
+            prompt_phoneme = source["phoneme"]
+            payload["prompt"] = odd_one_out_prompt(prompt_phoneme)
+            target = source["answerPhoneme"]
             choice_explanations = [{"id": choice["wordId"], "label": word_map[choice["wordId"]]["word"],
-                                    "phoneme": choice["focusPhoneme"]} for choice in source["choices"]]
+                                    "phoneme": source["answerPhoneme"] if choice["wordId"] == source["answer"] else source["phoneme"]}
+                                   for choice in source["choices"]]
         elif source["type"] == "phoneme_to_word":
             payload["choices"] = [{"id": item, "label": word_map[item]["word"], "audioUrl": audio_url(word_map[item].get("audio"))} for item in source["choices"]]
             target = source["phoneme"]
@@ -332,6 +335,9 @@ def create_app(test_config=None):
     def phoneme_example(sound):
         return phoneme_examples().get(sound)
 
+    def odd_one_out_prompt(phoneme):
+        return f"听三个单词，辨别 /{phoneme}/ 音，选出发音不同的一项。"
+
     def free_question_bundle(question_type, used_ids):
         available_ids = free_word_ids()
         word_list = [item for item in words() if item["id"] in available_ids]
@@ -360,7 +366,7 @@ def create_app(test_config=None):
             random.shuffle(selected)
             choice_explanations = [{"id": item["id"], "label": item["word"],
                                     "phoneme": target if target in item["phonemes"] else random.choice(item["phonemes"])} for item in selected]
-            payload.update(prompt="找出发音不一样的单词", choices=[{
+            payload.update(prompt=odd_one_out_prompt(target), choices=[{
                 "id": item["id"], "label": item["word"], "audioUrl": audio_url(item.get("audio")),
             } for item in selected])
             answer = word["id"]

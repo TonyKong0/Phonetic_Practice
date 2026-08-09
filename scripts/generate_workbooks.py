@@ -93,7 +93,7 @@ def daily_phonemes(day):
     phonemes = []
     for question in day["questions"][:16]:
         if question["type"] == "odd_one_out":
-            phonemes.extend(choice["focusPhoneme"] for choice in question["choices"])
+            phonemes.extend((question["phoneme"], question["answerPhoneme"]))
         else:
             phonemes.append(question["phoneme"])
     return list(OrderedDict.fromkeys(phonemes))
@@ -336,7 +336,7 @@ def draw_progress_page(pdf):
 
 def choice_cells(question, word_map):
     if question["type"] == "odd_one_out":
-        values = [f"{word_map[choice['wordId']]['word']} /{choice['focusPhoneme']}/" for choice in question["choices"]]
+        values = [word_map[choice["wordId"]]["word"] for choice in question["choices"]]
     else:
         values = [word_map[word_id]["word"] for word_id in question["choices"]]
     return [f"{marker}. {value}" for marker, value in zip("ABC", values)]
@@ -398,8 +398,7 @@ def draw_student_day_page_two(pdf, day, word_map):
 
 def answer_text(question, word_map):
     if question["type"] == "odd_one_out":
-        choice = next(choice for choice in question["choices"] if choice["wordId"] == question["answer"])
-        return f"{word_map[question['answer']]['word']} /{choice['focusPhoneme']}/"
+        return f"{word_map[question['answer']]['word']} /{question['answerPhoneme']}/"
     if question["type"] == "phoneme_to_word":
         return word_map[question["answer"]]["word"]
     return question["answer"]

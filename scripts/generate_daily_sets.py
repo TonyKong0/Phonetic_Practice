@@ -50,12 +50,14 @@ def main():
             same = pick(by_sound[shared], 2)
             other_sound = next(sound for sound in SOUND_ORDER if sound != shared and any(shared not in word["phonemes"] for word in by_sound[sound]))
             odd = pick([word for word in by_sound[other_sound] if shared not in word["phonemes"]], 1, {word["id"] for word in same})[0]
-            choices = [{"wordId": word["id"], "focusPhoneme": shared} for word in same]
-            choices.append({"wordId": odd["id"], "focusPhoneme": other_sound})
+            choices = [{"wordId": word["id"]} for word in same]
+            choices.append({"wordId": odd["id"]})
             rng.shuffle(choices)
             questions.append({
                 "id": f"D{day_number:02d}-A{item + 1:02d}", "type": "odd_one_out",
-                "prompt": "选出目标音素不同的一项。", "choices": choices, "answer": odd["id"],
+                "prompt": f"听三个单词，辨别 /{shared}/ 音，选出发音不同的一项。",
+                "phoneme": shared, "answerPhoneme": other_sound,
+                "choices": choices, "answer": odd["id"],
             })
         for item in range(8):
             sound = SOUND_ORDER[sound_index % len(SOUND_ORDER)]
@@ -85,7 +87,7 @@ def main():
     exposed_words = set()
     for question in all_questions:
         if question["type"] == "odd_one_out":
-            covered_sounds.update(choice["focusPhoneme"] for choice in question["choices"])
+            covered_sounds.update({question["phoneme"], question["answerPhoneme"]})
             exposed_words.update(choice["wordId"] for choice in question["choices"])
         elif question["type"] == "phoneme_to_word":
             covered_sounds.add(question["phoneme"])

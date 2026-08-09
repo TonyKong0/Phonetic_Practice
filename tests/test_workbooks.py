@@ -20,6 +20,7 @@ from generate_workbooks import (  # noqa: E402
     answer_text,
     alphabetical_index,
     build_workbooks,
+    choice_cells,
     course_label,
     continuous_index_pages,
     daily_phonemes,
@@ -84,6 +85,14 @@ class WorkbookPlanTest(unittest.TestCase):
         self.assertIn(answer_choice_marker(odd), "ABC")
         self.assertIn(answer_choice_marker(phoneme), "ABC")
         self.assertEqual(answer_choice_marker(fill), "")
+
+    def test_odd_one_out_printed_choices_keep_phonemes_in_the_prompt_only(self):
+        odd = self.plan["days"][0]["questions"][0]
+        self.assertEqual((odd["phoneme"], odd["answerPhoneme"]), ("iː", "ɪ"))
+        self.assertTrue(all(set(choice) == {"wordId"} for choice in odd["choices"]))
+        cells = choice_cells(odd, self.word_map)
+        self.assertTrue(all("/" not in cell for cell in cells))
+        self.assertIn("/", odd["prompt"])
 
     def test_invalid_question_reference_is_rejected(self):
         invalid = {
