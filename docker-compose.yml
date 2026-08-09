@@ -7,6 +7,9 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      PHONICS_ROLE: learner
+      PHONICS_SHARED_DATABASE_LOCK: "true"
     ports:
       - "127.0.0.1:8501:8501"
     volumes:
@@ -24,5 +27,60 @@ services:
       retries: 3
       start_period: 15s
 
+  admin:
+    build:
+      context: .
+      args:
+        PYTHON_BASE_IMAGE: ${PYTHON_BASE_IMAGE:-python:3.9-slim}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PHONICS_ROLE: admin
+      PHONICS_SHARED_DATABASE_LOCK: "true"
+    command:
+      - gunicorn
+      - --workers
+      - "1"
+      - --threads
+      - "4"
+      - --timeout
+      - "60"
+      - --bind
+      - 0.0.0.0:18501
+      - app:app
+    ports:
+      - "127.0.0.1:18501:18501"
+    volumes:
+      - sound-step-runtime:/var/lib/sound-step
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request;
+          urllib.request.urlopen("http://127.0.0.1:18501/healthz", timeout=4).read()
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  tailscale-admin:
+    image: tailscale/tailscale:stable
+    restart: unless-stopped
+    profiles:
+      - tailscale-admin
+    hostname: sound-step-admin
+    environment:
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+    depends_on:
+      admin:
+        condition: service_healthy
+    volumes:
+      - tailscale-admin-state:/var/lib/tailscale
+
 volumes:
   sound-step-runtime:
+  tailscale-admin-state:

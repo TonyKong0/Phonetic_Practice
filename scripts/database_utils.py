@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 
-def acquire_database_lock(database, error_message=None):
+def acquire_database_lock(database, error_message=None, shared=False):
     """Acquire the non-blocking lock shared by the application and maintenance scripts."""
     lock_path = Path(f"{database}.lock")
     lock_path.parent.mkdir(parents=True, exist_ok=True)
@@ -17,7 +17,8 @@ def acquire_database_lock(database, error_message=None):
     try:
         import fcntl
 
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        mode = fcntl.LOCK_SH if shared else fcntl.LOCK_EX
+        fcntl.flock(handle.fileno(), mode | fcntl.LOCK_NB)
     except (BlockingIOError, OSError) as exc:
         handle.close()
         raise RuntimeError(error_message or f"数据库正在运行，拒绝覆盖：{database}") from exc

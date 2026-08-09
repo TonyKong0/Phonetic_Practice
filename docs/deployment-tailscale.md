@@ -1,13 +1,13 @@
 # Sound Step Tailscale 私有部署
 
-本文描述 Sound Step 的小规模生产部署边界。部署目标是 10 人以内的学习者，通过 Tailscale 私有网络访问 Flask 应用；应用继续使用 SQLite 和本地音频，不依赖公网域名、Caddy 或云端数据库。
+本文描述 Sound Step 的小规模生产部署边界。部署目标是 10 人以内的学习者，通过 Tailscale 私有网络访问 Flask 应用；应用继续使用 SQLite 和本地音频，不依赖公网 Web 端口或云端数据库。
 
 本分支只准备代码、容器配置、运维脚本和迁移 runbook。不会执行 Tailscale 登录、云服务器操作、真实数据库备份或真实数据迁移。生产密钥、管理员密码和 Tailscale 凭据必须在服务器上通过密码管理器或受控环境变量注入，不能写入仓库。
 
 ## 运行结构
 
 ~~~text
-学习者设备
+学习者、家长或老师设备
     |
 Tailscale 客户端
     |
@@ -17,10 +17,22 @@ Tailscale Serve（宿主机）
     |
 127.0.0.1:8501
     |
-Docker: Gunicorn -> Flask -> SQLite Volume
+Docker: learner Gunicorn -> Flask -> SQLite Volume
+
+开发者管理员设备
+    |
+Tailscale ACL 管理员组
+    |
+https://sound-step-admin.<tailnet>.ts.net
+    |
+独立 Tailscale 身份：tailscale-admin sidecar
+    |
+Docker 内部网络 -> admin:18501
+    |
+Docker: admin Gunicorn -> Flask -> 同一 SQLite Volume
 ~~~
 
-宿主机只把容器端口绑定到回环地址。Tailscale Serve 是唯一的 HTTPS 入口；云安全组不开放 80、443、8501、18501 或其他 Web/Docker 端口。
+宿主机只把应用容器端口绑定到回环地址。学习/家长端由宿主机的 Tailscale Serve 提供 HTTPS；管理员端由 `tailscale-admin` sidecar 的 Tailscale Serve 提供 HTTPS。云安全组不开放 80、443、8501、18501 或其他 Web/Docker 端口。
 
 ## 生产配置
 
@@ -29,15 +41,17 @@ Docker: Gunicorn -> Flask -> SQLite Volume
 ~~~env
 PHONICS_ENV=production
 PHONICS_SECRET=<在服务器本地生成的至少 32 字节随机值>
+PHONICS_MANAGER_PASSWORD=<在服务器本地生成的至少 16 字符家长/老师密码>
 PHONICS_ADMIN_PASSWORD=<在服务器本地生成的至少 16 字符管理密码>
 PHONICS_DATABASE=/var/lib/sound-step/phonics.db
+PHONICS_BACKUP_DIRECTORY=/var/lib/sound-step/backups
 PHONICS_SESSION_COOKIE_SECURE=true
 PYTHON_BASE_IMAGE=python:3.9-slim
 ~~~
 
 如果服务器所在网络无法访问 Docker Hub，可将 `PYTHON_BASE_IMAGE` 改为可验证的区域镜像，例如 `docker.m.daocloud.io/library/python:3.9-slim`。该值只影响基础镜像来源，不改变应用运行时的 Python 版本约束；应在目标网络中先执行一次 `docker pull` 验证。
 
-生产启动会拒绝缺失或过短的密钥、过短的管理密码，以及未启用 Secure Cookie 的配置。学习者账户仍使用昵称和四位 PIN；管理入口使用长密码，不与学习者 PIN 混用。
+生产启动会拒绝缺失或过短的密钥、家长/老师密码、开发者管理员密码，以及未启用 Secure Cookie 的配置。学习者账户仍使用昵称和四位 PIN；两类管理入口均使用长密码，不与学习者 PIN 混用。
 
 ## Docker 与 Gunicorn
 
@@ -47,15 +61,17 @@ PYTHON_BASE_IMAGE=python:3.9-slim
 docker compose up -d --build
 docker compose ps
 curl http://127.0.0.1:8501/healthz
+curl http://127.0.0.1:18501/healthz
 ~~~
 
 容器内的固定启动参数为：
 
 ~~~text
-gunicorn --workers 1 --threads 4 --timeout 60 --bind 0.0.0.0:8501 app:app
+learner: gunicorn --workers 1 --threads 4 --timeout 60 --bind 0.0.0.0:8501 app:app
+admin:   gunicorn --workers 1 --threads 4 --timeout 60 --bind 0.0.0.0:18501 app:app
 ~~~
 
-单 Worker 让内存限流状态一致，并降低 SQLite 写锁竞争。SQLite 文件位于命名 Volume /var/lib/sound-step，不挂载整个项目 data/ 目录。/healthz 必须返回 {"ok": true}；响应不包含路径、版本、用户数量或其他敏感信息。
+两个服务都使用单 Worker。SQLite 文件位于命名 Volume `/var/lib/sound-step`，不挂载整个项目 `data/` 目录。应用持有共享运行锁；恢复和导入脚本申请独占锁，运行中的任一服务都会阻止覆盖数据库。备份使用 SQLite Online Backup API 生成一致性副本，不申请独占锁，也不会覆盖运行库。`/healthz` 必须返回 `{"ok": true}`；响应不包含路径、版本、用户数量或其他敏感信息。
 
 ## Tailscale Serve
 
@@ -63,7 +79,9 @@ gunicorn --workers 1 --threads 4 --timeout 60 --bind 0.0.0.0:8501 app:app
 
 ~~~bash
 curl -fsSL https://tailscale.com/install.sh | sh
-sudo tailscale up
+sudo tailscale up \
+  --hostname=sound-step \
+  --advertise-tags=tag:sound-step
 ~~~
 
 在 Tailscale 管理后台：
@@ -74,7 +92,7 @@ sudo tailscale up
 4. 不启用 Tailscale SSH；服务器 SSH 仅由云安全组限制到管理员固定公网 IP。
 5. 按下方 ACL 限制普通用户只能访问 Sound Step HTTPS。
 
-应用健康后，在宿主机执行：
+应用健康后，在宿主机执行学习/家长入口配置：
 
 ~~~bash
 sudo tailscale serve --https=443 http://127.0.0.1:8501
@@ -83,7 +101,18 @@ sudo tailscale serve status
 curl http://127.0.0.1:8501/healthz
 ~~~
 
-用户访问地址以 tailscale serve status 输出为准，通常形如 https://sound-step.<tailnet>.ts.net。未登录或未获授权的 Tailscale 设备不能访问该地址。
+学习/家长入口地址以 `tailscale serve status` 输出为准，通常形如 `https://sound-step.<tailnet>.ts.net`。同一 Tailscale 节点不能凭两个主机名取得两套 ACL tag，因此管理员入口使用 Compose profile 中的独立 `tailscale-admin` 设备身份。启动它并在容器中完成一次受控的 Tailnet 登录：
+
+~~~bash
+docker compose --profile tailscale-admin up -d
+docker compose exec tailscale-admin tailscale up \
+  --hostname=sound-step-admin \
+  --advertise-tags=tag:sound-step-admin
+docker compose exec tailscale-admin tailscale serve --https=443 http://admin:18501
+docker compose exec tailscale-admin tailscale serve status
+~~~
+
+该命令会显示一次性登录 URL；在 Tailscale 管理后台由受权管理员完成批准和 tag 分配。不要在仓库、Compose 文件或 shell 历史中保存 auth key。管理员入口随后为 `https://sound-step-admin.<tailnet>.ts.net`。它通过 Docker 内部 DNS 访问 `admin:18501`，不需要、也不允许把管理员端口暴露到宿主机公网。不要将管理员端配置为学习入口的路径或复用其 cookie 域。未登录或未获授权的 Tailscale 设备不能访问这些地址。
 
 ## ACL 边界示例
 
@@ -92,13 +121,19 @@ curl http://127.0.0.1:8501/healthz
 ~~~json
 {
   "tagOwners": {
-    "tag:sound-step": ["autogroup:admin"]
+    "tag:sound-step": ["autogroup:admin"],
+    "tag:sound-step-admin": ["autogroup:admin"]
   },
   "acls": [
     {
       "action": "accept",
       "src": ["group:sound-step-users"],
       "dst": ["tag:sound-step:443"]
+    },
+    {
+      "action": "accept",
+      "src": ["group:sound-step-admins"],
+      "dst": ["tag:sound-step-admin:443"]
     }
   ],
   "ssh": []
@@ -109,7 +144,7 @@ curl http://127.0.0.1:8501/healthz
 
 ## 备份与恢复
 
-备份必须使用显式数据库路径，并在停止写入后执行：
+备份必须使用显式数据库路径。脚本使用 SQLite Online Backup API，因此可在服务运行时创建一致性快照；恢复和导入仍必须先停止应用写入：
 
 ~~~bash
 python scripts/backup_database.py \
