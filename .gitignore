@@ -2,5 +2,8 @@
 __pycache__/
 *.py[cod]
 data/phonics.db
+data/phonics.db.lock
+*.db.lock
+.env
 .DS_Store
 tmp/

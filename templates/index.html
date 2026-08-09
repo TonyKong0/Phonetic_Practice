@@ -4,20 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#eff6ff">
+  <meta name="csrf-token" content="{{ csrf_token }}">
   <title>Sound Step · IPA 音标练习</title>
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body data-page="{{ page }}" data-mode="{{ mode|default('') }}" data-day="{{ day|default('') }}">
   <a class="skip-link" href="#main">跳到主要内容</a>
   <header class="topbar{% if page == 'login' %} topbar--simple{% endif %}">
-    <a class="brand" href="{% if page == 'login' %}/{% else %}/home{% endif %}" aria-label="Sound Step 首页">
+    <a class="brand" href="{% if page == 'login' %}/{% elif page == 'admin' %}/admin{% else %}/home{% endif %}" aria-label="Sound Step 首页">
       <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M5 10.5 16 4l11 6.5v11L16 28 5 21.5z"/><path d="M11 13.3v5.4M16 10.5v11M21 13.3v5.4"/></svg>
       <span>Sound Step</span>
     </a>
-    {% if page not in ('login', 'parent') %}
+    {% if page not in ('login', 'parent', 'admin') %}
     <div id="account-bar" class="account-bar" aria-live="polite"></div>
     {% elif page == 'parent' %}
     <a class="text-link" href="/">返回学习者登录</a>
+    {% elif page == 'admin' %}
+    <span class="admin-origin">开发者管理员端 · 18501</span>
     {% endif %}
   </header>
 
@@ -87,10 +90,13 @@
     {% elif page == 'parent' %}
     <section class="page-heading parent-heading"><div><p class="eyebrow">仅家长或老师使用</p><h1>家长/老师管理中心</h1><p>查看学习进度、管理学习者账户，并集中处理本机保存的反馈。</p></div></section>
     <section id="parent-panel" class="is-loading" aria-live="polite" aria-busy="true"><div class="skeleton skeleton-panel" aria-hidden="true"></div></section>
+    {% elif page == 'admin' %}
+    <section class="page-heading parent-heading"><div><p class="eyebrow">仅开发者/管理员使用</p><h1>开发者管理台</h1><p>处理反馈、管理账户，并查看服务运行状态。</p></div></section>
+    <section id="admin-panel" class="is-loading" aria-live="polite" aria-busy="true"><div class="skeleton skeleton-panel" aria-hidden="true"></div></section>
     {% endif %}
   </main>
 
-  {% if page not in ('login', 'parent') %}
+  {% if page not in ('login', 'parent', 'admin') %}
   <nav class="bottom-nav" aria-label="主要导航">
     <a href="/home" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7v9H4zM9 20v-6h6v6"/></svg><span>首页</span></a>
     <a href="/practice/free" data-nav="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h5M8 16h8"/></svg><span>自由练</span></a>
@@ -106,14 +112,14 @@
     <section><div class="dialog-heading"><div><p class="eyebrow">已自动保存</p><h2 id="practice-exit-title">进度已经记住了</h2></div><button class="icon-button" type="button" data-practice-exit-close aria-label="关闭退出提示并继续练习">×</button></div><p class="muted">下次进入这个练习入口，会从当前题继续。现在先离开吗？</p><div class="dialog-actions"><button class="button button-secondary" type="button" data-practice-exit-close>继续本题</button><a class="button button-primary" href="/home" data-practice-exit-confirm>先退出</a></div></section>
   </dialog>
   {% endif %}
-  {% if page != 'parent' %}
+  {% if page != 'login' and page != 'admin' %}
   <button id="feedback-open" class="feedback-launch" type="button" aria-haspopup="dialog" aria-label="提交反馈">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v11H9l-4 4V4zm3 4h6m-6 3h4"/></svg><span>反馈</span>
   </button>
   <dialog id="feedback-dialog" class="feedback-dialog" aria-labelledby="feedback-title">
     <form id="feedback-form" method="dialog">
       <div class="dialog-heading"><div><p class="eyebrow">帮助我们完善 Sound Step</p><h2 id="feedback-title">提交反馈</h2></div><button class="icon-button" type="button" data-feedback-close aria-label="关闭反馈窗口">×</button></div>
-      <p class="muted">反馈仅保存在此电脑，开发者会在管理中心查看。也可联系 <a href="mailto:1206029072@qq.com">1206029072@qq.com</a>。</p>
+      <p class="muted">反馈会保存到 Sound Step，开发者会在管理中心查看。也可联系 <a href="mailto:1206029072@qq.com">1206029072@qq.com</a>。</p>
       <label for="feedback-category">反馈类别</label>
       <select id="feedback-category" required><option value="">请选择</option><option>使用体验</option><option>内容问题</option><option>技术故障</option><option>其他</option></select>
       <label for="feedback-description">问题或建议</label>
