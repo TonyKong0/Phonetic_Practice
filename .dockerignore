@@ -1,0 +1,14 @@
+.git
+.gitignore
+.venv
+__pycache__
+*.py[cod]
+.env
+data/phonics.db
+data/*.db
+data/sources
+output
+tmp
+.idea
+.DS_Store
+tests
