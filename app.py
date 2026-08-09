@@ -10,8 +10,9 @@ import secrets
 import sqlite3
 import time
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, jsonify, redirect, render_template, request, send_from_directory, session
 from flask_limiter import Limiter
@@ -41,6 +42,9 @@ STICKERS = [
 FEEDBACK_CATEGORIES = {"使用体验", "内容问题", "技术故障", "其他"}
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 PARENT_SESSION_TTL = 20 * 60
+DISPLAY_TIMEZONE = ZoneInfo("Asia/Shanghai")
+ROLE_LEARNER = "learner"
+ROLE_ADMIN = "admin"
 
 
 def parse_bool(value, default=False):
@@ -55,10 +59,14 @@ def create_app(test_config=None):
     app = Flask(__name__)
     environment = os.environ.get("PHONICS_ENV", "development").strip().lower()
     configured_secret = os.environ.get("PHONICS_SECRET")
+    configured_manager_password = os.environ.get("PHONICS_MANAGER_PASSWORD")
     configured_admin_password = os.environ.get("PHONICS_ADMIN_PASSWORD")
     configured_cookie_secure = os.environ.get("PHONICS_SESSION_COOKIE_SECURE")
+    configured_role = os.environ.get("PHONICS_ROLE", ROLE_LEARNER).strip().lower()
+    legacy_pin = os.environ.get("PHONICS_ADMIN_PIN") or os.environ.get("ADMIN_PIN") or ""
     app.config.from_mapping(
         PHONICS_ENV=environment,
+        PHONICS_ROLE=configured_role if configured_role in {ROLE_LEARNER, ROLE_ADMIN} else ROLE_LEARNER,
         SECRET_KEY=configured_secret or secrets.token_urlsafe(32),
         DATABASE=os.environ.get("PHONICS_DATABASE") or str(ROOT / "data" / "phonics.db"),
         WORDS_FILE=str(ROOT / "data" / "words.json"),
@@ -66,7 +74,9 @@ def create_app(test_config=None):
         PHONEME_EXAMPLES_FILE=str(ROOT / "data" / "phoneme_examples.json"),
         PHONEME_AUDIO_SOURCES_FILE=str(ROOT / "data" / "phoneme_audio_sources.json"),
         AUDIO_FOLDER=str(ROOT / "static" / "audio"),
-        ADMIN_PASSWORD=configured_admin_password or "",
+        MANAGER_PASSWORD=configured_manager_password or legacy_pin,
+        ADMIN_PASSWORD=configured_admin_password or legacy_pin,
+        SESSION_COOKIE_NAME=("sound_step_admin" if configured_role == ROLE_ADMIN else "sound_step_manager"),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SECURE=parse_bool(configured_cookie_secure, default=environment == "production"),
         SESSION_COOKIE_SAMESITE="Lax",
@@ -74,6 +84,11 @@ def create_app(test_config=None):
     )
     if test_config:
         app.config.update(test_config)
+        if "MANAGER_PASSWORD" not in test_config and not configured_manager_password:
+            app.config["MANAGER_PASSWORD"] = test_config.get("ADMIN_PASSWORD") or configured_admin_password or app.config["MANAGER_PASSWORD"]
+    if app.config.get("PHONICS_ROLE") not in {ROLE_LEARNER, ROLE_ADMIN}:
+        app.config["PHONICS_ROLE"] = ROLE_LEARNER
+    app.config["SESSION_COOKIE_NAME"] = "sound_step_admin" if app.config["PHONICS_ROLE"] == ROLE_ADMIN else "sound_step_manager"
 
     production = str(app.config.get("PHONICS_ENV", "development")).lower() == "production"
     if production:
@@ -83,6 +98,11 @@ def create_app(test_config=None):
         admin_password_is_configured = bool(configured_admin_password) if not test_config or "ADMIN_PASSWORD" not in test_config else True
         if not admin_password_is_configured or not isinstance(app.config["ADMIN_PASSWORD"], str) or len(app.config["ADMIN_PASSWORD"]) < 16:
             raise RuntimeError("生产环境必须设置至少 16 个字符的 PHONICS_ADMIN_PASSWORD。")
+        manager_password_is_configured = bool(configured_manager_password) if not test_config or "MANAGER_PASSWORD" not in test_config else True
+        if not manager_password_is_configured and not test_config:
+            raise RuntimeError("生产环境必须设置至少 16 个字符的 PHONICS_MANAGER_PASSWORD。")
+        if not isinstance(app.config["MANAGER_PASSWORD"], str) or len(app.config["MANAGER_PASSWORD"]) < 16:
+            raise RuntimeError("生产环境必须设置至少 16 个字符的 PHONICS_MANAGER_PASSWORD。")
         if not app.config["SESSION_COOKIE_SECURE"]:
             raise RuntimeError("生产环境必须启用 PHONICS_SESSION_COOKIE_SECURE。")
 
@@ -124,10 +144,23 @@ def create_app(test_config=None):
                 return jsonify(error="请求验证失败，请刷新页面后重试。"), 403
         return None
 
+    @app.before_request
+    def enforce_service_role():
+        path = request.path
+        if role() == ROLE_ADMIN:
+            learner_prefixes = ("/api/login", "/api/logout", "/api/me", "/api/stats", "/api/answers", "/api/practice", "/api/review-items", "/api/library", "/api/rewards")
+            learner_pages = ("/", "/home", "/parent", "/practice", "/review", "/library", "/rewards")
+            if path in learner_pages or path.startswith(learner_prefixes) or path.startswith("/api/manager"):
+                return error_response(404, "页面没有找到", "这个入口不属于当前服务。", "not_found")
+        elif path == "/admin" or path.startswith("/api/admin/health"):
+            return error_response(404, "页面没有找到", "这个入口不属于当前服务。", "not_found")
+        return None
+
     def ensure_database_lock():
         handle = acquire_database_lock(
             app.config["DATABASE"],
             "数据库正在被另一个 Sound Step 进程使用。",
+            shared=parse_bool(os.environ.get("PHONICS_SHARED_DATABASE_LOCK"), default=False),
         )
         app.extensions["database_lock_handle"] = handle
         atexit.register(release_database_lock, handle)
@@ -148,7 +181,9 @@ def create_app(test_config=None):
                 CREATE TABLE IF NOT EXISTS accounts (
                     id INTEGER PRIMARY KEY, nickname TEXT UNIQUE NOT NULL,
                     pin_hash TEXT NOT NULL, xp INTEGER NOT NULL DEFAULT 0,
-                    level INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    level INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'disabled')),
+                    disabled_at TEXT, disabled_reason TEXT
                 );
                 CREATE TABLE IF NOT EXISTS attempts (
                     id INTEGER PRIMARY KEY, account_id INTEGER NOT NULL,
@@ -174,10 +209,22 @@ def create_app(test_config=None):
                     contact TEXT NOT NULL DEFAULT '',
                     page TEXT NOT NULL DEFAULT '',
                     app_version TEXT NOT NULL DEFAULT '',
+                    source TEXT NOT NULL DEFAULT 'learner',
+                    account_id INTEGER,
                     status TEXT NOT NULL DEFAULT 'open',
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     resolved_at TEXT
                 );
+                CREATE TABLE IF NOT EXISTS admin_audit_log (
+                    id INTEGER PRIMARY KEY,
+                    actor_role TEXT NOT NULL,
+                    action TEXT NOT NULL,
+                    account_id INTEGER,
+                    feedback_id INTEGER,
+                    detail TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE INDEX IF NOT EXISTS admin_audit_created_index ON admin_audit_log(created_at DESC);
                 CREATE TABLE IF NOT EXISTS practice_rounds (
                     id TEXT PRIMARY KEY,
                     account_id INTEGER NOT NULL,
@@ -235,6 +282,19 @@ def create_app(test_config=None):
                     ON review_items(account_id, status, last_error_at DESC, error_count DESC);
             """)
             columns = table_columns(connection, "attempts")
+            account_columns = table_columns(connection, "accounts")
+            if "status" not in account_columns:
+                connection.execute("ALTER TABLE accounts ADD COLUMN status TEXT NOT NULL DEFAULT 'active'")
+            if "disabled_at" not in account_columns:
+                connection.execute("ALTER TABLE accounts ADD COLUMN disabled_at TEXT")
+            if "disabled_reason" not in account_columns:
+                connection.execute("ALTER TABLE accounts ADD COLUMN disabled_reason TEXT")
+            feedback_columns = table_columns(connection, "feedback")
+            if "source" not in feedback_columns:
+                connection.execute("ALTER TABLE feedback ADD COLUMN source TEXT NOT NULL DEFAULT 'learner'")
+            if "account_id" not in feedback_columns:
+                connection.execute("ALTER TABLE feedback ADD COLUMN account_id INTEGER")
+            connection.execute("CREATE INDEX IF NOT EXISTS feedback_account_index ON feedback(account_id, created_at DESC)")
             if "question_id" not in columns:
                 connection.execute("ALTER TABLE attempts ADD COLUMN question_id TEXT")
             if "training_mode" not in columns:
@@ -307,12 +367,41 @@ def create_app(test_config=None):
     def account_id():
         return session.get("account_id")
 
+    def role():
+        return app.config.get("PHONICS_ROLE", ROLE_LEARNER)
+
+    def parse_db_timestamp(value):
+        if not value:
+            return None
+        text = str(value).strip()
+        try:
+            parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        except ValueError:
+            try:
+                parsed = datetime.strptime(text, "%Y-%m-%d %H:%M:%S")
+            except ValueError:
+                return None
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc)
+
+    def timestamp_payload(value):
+        utc_value = parse_db_timestamp(value)
+        if not utc_value:
+            return {"createdAtUtc": None, "createdAtLocal": None, "displayTimeZone": "Asia/Shanghai"}
+        local_value = utc_value.astimezone(DISPLAY_TIMEZONE)
+        return {
+            "createdAtUtc": utc_value.isoformat().replace("+00:00", "Z"),
+            "createdAtLocal": local_value.isoformat(),
+            "displayTimeZone": "Asia/Shanghai",
+        }
+
     def require_account():
         user_id = account_id()
         if not user_id:
             return None, (jsonify(error="请先进入学习者账户。"), 401)
         with db() as connection:
-            exists = connection.execute("SELECT 1 FROM accounts WHERE id = ?", (user_id,)).fetchone()
+            exists = connection.execute("SELECT 1 FROM accounts WHERE id = ? AND status = 'active'", (user_id,)).fetchone()
         if not exists:
             session.clear()
             return None, (jsonify(error="请先进入学习者账户。"), 401)
@@ -325,11 +414,39 @@ def create_app(test_config=None):
         except (TypeError, ValueError):
             return False
 
+    def admin_session_active():
+        verified_at = session.get("admin_verified_at")
+        try:
+            return bool(verified_at) and time.time() - float(verified_at) <= PARENT_SESSION_TTL
+        except (TypeError, ValueError):
+            return False
+
     def require_parent():
-        if not parent_session_active():
+        active = admin_session_active() if role() == ROLE_ADMIN else parent_session_active()
+        if not active:
             session.pop("parent_verified_at", None)
-            return None, (jsonify(error="请先通过家长或老师验证。"), 403)
+            session.pop("admin_verified_at", None)
+            return None, (jsonify(error="请先通过管理验证。"), 403)
         return True, None
+
+    def require_manager():
+        if role() != ROLE_LEARNER or not parent_session_active():
+            session.pop("parent_verified_at", None)
+            return None, (jsonify(error="请先通过家长或老师管理验证。"), 403)
+        return True, None
+
+    def require_admin():
+        if role() != ROLE_ADMIN or not admin_session_active():
+            session.pop("admin_verified_at", None)
+            return None, (jsonify(error="请先通过开发者管理员验证。"), 403)
+        return True, None
+
+    def audit(action, account_id_value=None, feedback_id=None, detail=""):
+        with db() as connection:
+            connection.execute(
+                "INSERT INTO admin_audit_log(actor_role, action, account_id, feedback_id, detail) VALUES (?, ?, ?, ?, ?)",
+                (ROLE_ADMIN if role() == ROLE_ADMIN else "manager", action, account_id_value, feedback_id, detail[:500]),
+            )
 
     def audio_url(asset):
         return f"/audio/{asset}" if asset else None
@@ -847,7 +964,7 @@ def create_app(test_config=None):
 
     def stats_for(user_id):
         with db() as connection:
-            account = connection.execute("SELECT nickname, xp FROM accounts WHERE id = ?", (user_id,)).fetchone()
+            account = connection.execute("SELECT nickname, xp, status FROM accounts WHERE id = ?", (user_id,)).fetchone()
             pending_review = connection.execute(
                 "SELECT COUNT(*) FROM review_items WHERE account_id = ? AND status = 'pending'", (user_id,)
             ).fetchone()[0]
@@ -855,7 +972,7 @@ def create_app(test_config=None):
         progression = level_for(account["xp"])
         with db() as connection:
             connection.execute("UPDATE accounts SET level = ? WHERE id = ?", (progression["level"], user_id))
-        return {"nickname": account["nickname"], "xp": account["xp"], **progression,
+        return {"nickname": account["nickname"], "xp": account["xp"], "status": account["status"], **progression,
                 "totalAnswers": mastery["totalAnswers"], "accuracy": round(mastery["correct"] / mastery["totalAnswers"] * 100) if mastery["totalAnswers"] else 0,
                 "masteredPhonemes": mastery["mastered"], "weakPhonemes": mastery["weak"], "mastery": mastery["detail"],
                 "completedDays": completed_days(user_id), "pendingReviewCount": pending_review}
@@ -868,18 +985,93 @@ def create_app(test_config=None):
                 "SELECT MAX(created_at) FROM attempts WHERE account_id = ?", (user_id,)
             ).fetchone()[0]
         return {
-            "id": user_id, "nickname": account["nickname"], "createdAt": account["created_at"],
-            "lastPracticeAt": last_attempt, "xp": stats["xp"], "level": stats["level"], "title": stats["title"],
+            "id": user_id, "nickname": account["nickname"], "status": account["status"] if "status" in account.keys() else "active",
+            "createdAt": timestamp_payload(account["created_at"]),
+            "lastPracticeAt": timestamp_payload(last_attempt), "xp": stats["xp"], "level": stats["level"], "title": stats["title"],
             "totalAnswers": stats["totalAnswers"], "accuracy": stats["accuracy"],
             "completedDays": stats["completedDays"], "courseDays": len(daily_sets()["days"]),
             "masteredCount": len(stats["masteredPhonemes"]), "weakPhonemes": stats["weakPhonemes"],
         }
 
     def feedback_payload(row):
-        return {
+        payload = {
             "id": row["id"], "category": row["category"], "description": row["description"],
             "contact": row["contact"], "page": row["page"], "appVersion": row["app_version"],
-            "status": row["status"], "createdAt": row["created_at"], "resolvedAt": row["resolved_at"],
+            "source": row["source"] if "source" in row.keys() else "learner",
+            "accountId": row["account_id"] if "account_id" in row.keys() else None,
+            "status": row["status"], "resolvedAt": timestamp_payload(row["resolved_at"]),
+        }
+        payload.update({"createdAt": timestamp_payload(row["created_at"])})
+        return payload
+
+    def manager_dashboard_for(user_id, window=7):
+        window = 30 if int(window) == 30 else 7
+        with db() as connection:
+            account = connection.execute("SELECT * FROM accounts WHERE id = ?", (user_id,)).fetchone()
+            attempts = connection.execute(
+                """SELECT id, target_phoneme, question_type, is_correct, training_mode, created_at
+                   FROM attempts WHERE account_id = ? ORDER BY id DESC""", (user_id,)
+            ).fetchall()
+            pending = connection.execute(
+                """SELECT target_phoneme, error_count, consecutive_correct, status, last_error_at
+                   FROM review_items WHERE account_id = ? AND status = 'pending'
+                   ORDER BY error_count DESC, last_error_at DESC""", (user_id,)
+            ).fetchall()
+        if not account:
+            return None
+        now_local = datetime.now(timezone.utc).astimezone(DISPLAY_TIMEZONE)
+        start_date = now_local.date()
+        dates = [(start_date.fromordinal(start_date.toordinal() - offset)) for offset in range(window - 1, -1, -1)]
+        series = {day.isoformat(): {"date": day.isoformat(), "answers": 0, "correct": 0, "accuracy": 0} for day in dates}
+        window_attempts = []
+        for attempt in attempts:
+            local = parse_db_timestamp(attempt["created_at"])
+            if not local:
+                continue
+            local = local.astimezone(DISPLAY_TIMEZONE)
+            bucket = series.get(local.date().isoformat())
+            if bucket:
+                bucket["answers"] += 1
+                bucket["correct"] += int(attempt["is_correct"])
+                window_attempts.append(attempt)
+        for bucket in series.values():
+            bucket["accuracy"] = round(bucket["correct"] / bucket["answers"] * 100) if bucket["answers"] else 0
+        mastery = mastery_for(user_id)
+        last_attempt = attempts[0]["created_at"] if attempts else None
+        last_dt = parse_db_timestamp(last_attempt)
+        inactivity_reference = last_dt or parse_db_timestamp(account["created_at"])
+        inactive = bool(inactivity_reference) and (datetime.now(timezone.utc) - inactivity_reference).total_seconds() >= 72 * 3600
+        window_answers = len(window_attempts)
+        window_correct = sum(int(item["is_correct"]) for item in window_attempts)
+        attention = []
+        if inactive:
+            attention.append({"key": "inactive", "severity": "high", "title": "超过 3 天没有练习", "detail": "最近一次练习已经超过 72 小时。"})
+        if any(item["error_count"] >= 2 for item in pending):
+            attention.append({"key": "repeat-errors", "severity": "medium", "title": "有音素连续出错", "detail": "错题巩固中有重复错误的音素。"})
+        if window_answers >= 5 and window_correct / window_answers < 0.6:
+            attention.append({"key": "low-accuracy", "severity": "medium", "title": "近期正确率偏低", "detail": f"近 {window} 天正确率低于 60%。"})
+        recent = []
+        for item in attempts[:20]:
+            timestamp = timestamp_payload(item["created_at"])
+            recent.append({
+                "id": item["id"], "phoneme": item["target_phoneme"], "questionType": item["question_type"],
+                "trainingMode": item["training_mode"], "isCorrect": bool(item["is_correct"]), **timestamp,
+            })
+        return {
+            "learner": {"id": account["id"], "nickname": account["nickname"], "status": account["status"], **timestamp_payload(account["created_at"])},
+            "window": window,
+            "summary": {
+                "practiceDays": sum(1 for item in series.values() if item["answers"]),
+                "answers": window_answers,
+                "correct": window_correct,
+                "accuracy": round(window_correct / window_answers * 100) if window_answers else 0,
+                "pendingReview": len(pending),
+                "masteredPhonemes": len(mastery["mastered"]),
+            },
+            "series": list(series.values()),
+            "attention": attention,
+            "mastery": mastery["detail"],
+            "recentAttempts": recent,
         }
 
     def account_page(page, **context):
@@ -932,32 +1124,50 @@ def create_app(test_config=None):
 
     @app.get("/parent")
     def parent_page():
+        if role() == ROLE_ADMIN:
+            return error_response(404, "页面没有找到", "这个管理入口不属于当前服务。", "not_found")
         return render_template("index.html", page="parent")
 
+    @app.get("/admin")
+    def admin_page():
+        if role() != ROLE_ADMIN:
+            return error_response(404, "页面没有找到", "这个管理入口不属于当前服务。", "not_found")
+        return render_template("index.html", page="admin")
+
     @app.post("/api/admin/session")
+    @app.post("/api/manager/session")
     @limiter.limit("5 per minute")
     @limiter.limit("20 per hour")
     def parent_session():
         password = (request.get_json(silent=True) or {}).get("password")
-        expected = app.config["ADMIN_PASSWORD"]
+        expected = app.config["ADMIN_PASSWORD"] if role() == ROLE_ADMIN else app.config["MANAGER_PASSWORD"]
         if not isinstance(password, str) or not secrets.compare_digest(password, expected):
             return jsonify(error="管理密码不正确。"), 403
-        session["parent_verified_at"] = time.time()
+        if role() == ROLE_ADMIN:
+            session["admin_verified_at"] = time.time()
+        else:
+            session["parent_verified_at"] = time.time()
         return jsonify(verified=True)
 
     @app.delete("/api/admin/session")
+    @app.delete("/api/manager/session")
     def clear_parent_session():
         session.pop("parent_verified_at", None)
+        session.pop("admin_verified_at", None)
         return "", 204
 
     @app.get("/api/admin/status")
+    @app.get("/api/manager/status")
     def parent_status():
-        if not parent_session_active():
+        active = admin_session_active() if role() == ROLE_ADMIN else parent_session_active()
+        if not active:
             session.pop("parent_verified_at", None)
+            session.pop("admin_verified_at", None)
             return jsonify(error="管理验证已过期，请重新输入管理密码。"), 403
         return jsonify(verified=True)
 
     @app.post("/api/admin/accounts")
+    @app.post("/api/manager/accounts")
     def create_account():
         _, error = require_parent()
         if error:
@@ -973,28 +1183,61 @@ def create_app(test_config=None):
                 cursor = connection.execute("INSERT INTO accounts (nickname, pin_hash) VALUES (?, ?)", (nickname, pin_hash(pin)))
             except sqlite3.IntegrityError:
                 return jsonify(error="该昵称已存在。"), 409
+        audit("create_account", cursor.lastrowid, detail=f"创建学习者 {nickname}")
         return jsonify(id=cursor.lastrowid, nickname=nickname), 201
 
     @app.get("/api/admin/overview")
+    @app.get("/api/manager/overview")
     def admin_overview():
-        _, error = require_parent()
+        selected_id = request.args.get("accountId", type=int)
+        if role() == ROLE_LEARNER:
+            _, error = require_manager()
+            if error:
+                return error
+            if not selected_id:
+                return jsonify(error="家长或老师看板需要指定学习者。"), 400
+            dashboard = manager_dashboard_for(selected_id, request.args.get("window", 7, type=int))
+            if not dashboard:
+                return jsonify(error="没有找到该学习者。"), 404
+            return jsonify(**dashboard)
+        _, error = require_admin()
         if error:
             return error
         with db() as connection:
             accounts = connection.execute(
-                "SELECT id, nickname, created_at FROM accounts ORDER BY created_at"
+                "SELECT id, nickname, created_at, status, disabled_at, disabled_reason FROM accounts ORDER BY created_at"
             ).fetchall()
             feedback_counts = dict(connection.execute(
                 "SELECT status, COUNT(*) FROM feedback GROUP BY status"
             ).fetchall())
-        return jsonify(
+        now_utc = datetime.now(timezone.utc)
+        today_key = now_utc.astimezone(DISPLAY_TIMEZONE).date().isoformat()
+        with db() as connection:
+            active_today = connection.execute(
+                "SELECT COUNT(DISTINCT account_id) FROM attempts WHERE substr(datetime(created_at, '+8 hours'), 1, 10) = ?", (today_key,)
+            ).fetchone()[0]
+        response = dict(
             learners=[admin_account_summary(account) for account in accounts],
             feedback={"open": feedback_counts.get("open", 0), "resolved": feedback_counts.get("resolved", 0)},
         )
+        response["health"] = {"service": "ok", "database": "ok", "integrity": "ok", "role": role(), "displayTimeZone": "Asia/Shanghai"}
+        response["activeToday"] = active_today
+        return jsonify(**response)
+
+    @app.get("/api/manager/learners")
+    def manager_learners():
+        _, error = require_manager()
+        if error:
+            return error
+        with db() as connection:
+            accounts = connection.execute(
+                "SELECT id, nickname, created_at, status, disabled_at, disabled_reason FROM accounts ORDER BY status, created_at"
+            ).fetchall()
+        return jsonify(learners=[admin_account_summary(account) for account in accounts])
 
     @app.get("/api/admin/accounts/<int:user_id>")
     def admin_account_detail(user_id):
-        _, error = require_parent()
+        _, error = require_admin()
         if error:
             return error
         with db() as connection:
@@ -1010,12 +1253,12 @@ def create_app(test_config=None):
         return jsonify(
             learner=admin_account_summary(account),
             stats=stats_for(user_id),
-            recentAttempts=[dict(row) for row in recent],
+            recentAttempts=[{**dict(row), **timestamp_payload(row["created_at"])} for row in recent],
         )
 
     @app.put("/api/admin/accounts/<int:user_id>/pin")
     def reset_account_pin(user_id):
-        _, error = require_parent()
+        _, error = require_admin()
         if error:
             return error
         pin = (request.get_json(silent=True) or {}).get("pin")
@@ -1025,11 +1268,62 @@ def create_app(test_config=None):
             cursor = connection.execute("UPDATE accounts SET pin_hash = ? WHERE id = ?", (pin_hash(pin), user_id))
         if not cursor.rowcount:
             return jsonify(error="没有找到该学习者。"), 404
+        audit("reset_pin", user_id, detail="学习者 PIN 已重置")
         return jsonify(updated=True)
+
+    @app.patch("/api/admin/accounts/<int:user_id>")
+    def update_account(user_id):
+        _, error = require_admin()
+        if error:
+            return error
+        data = request.get_json(silent=True) or {}
+        nickname = (data.get("nickname") or "").strip()
+        if not nickname or len(nickname) > 16:
+            return jsonify(error="昵称需要为 1 至 16 个字符。"), 400
+        with db() as connection:
+            try:
+                cursor = connection.execute("UPDATE accounts SET nickname = ? WHERE id = ?", (nickname, user_id))
+            except sqlite3.IntegrityError:
+                return jsonify(error="该昵称已存在。"), 409
+        if not cursor.rowcount:
+            return jsonify(error="没有找到该学习者。"), 404
+        audit("rename_account", user_id, detail=f"昵称更新为 {nickname}")
+        return jsonify(updated=True, nickname=nickname)
+
+    @app.post("/api/admin/accounts/<int:user_id>/disable")
+    def disable_account(user_id):
+        _, error = require_admin()
+        if error:
+            return error
+        reason = ((request.get_json(silent=True) or {}).get("reason") or "管理员停用").strip()[:160]
+        with db() as connection:
+            cursor = connection.execute(
+                "UPDATE accounts SET status = 'disabled', disabled_at = CURRENT_TIMESTAMP, disabled_reason = ? WHERE id = ?",
+                (reason, user_id),
+            )
+        if not cursor.rowcount:
+            return jsonify(error="没有找到该学习者。"), 404
+        audit("disable_account", user_id, detail=reason)
+        return jsonify(updated=True, status="disabled")
+
+    @app.post("/api/admin/accounts/<int:user_id>/restore")
+    def restore_account(user_id):
+        _, error = require_admin()
+        if error:
+            return error
+        with db() as connection:
+            cursor = connection.execute(
+                "UPDATE accounts SET status = 'active', disabled_at = NULL, disabled_reason = NULL WHERE id = ?",
+                (user_id,),
+            )
+        if not cursor.rowcount:
+            return jsonify(error="没有找到该学习者。"), 404
+        audit("restore_account", user_id, detail="学习者账户已恢复")
+        return jsonify(updated=True, status="active")
 
     @app.delete("/api/admin/accounts/<int:user_id>")
     def delete_account(user_id):
-        _, error = require_parent()
+        _, error = require_admin()
         if error:
             return error
         with db() as connection:
@@ -1045,7 +1339,10 @@ def create_app(test_config=None):
                 connection.execute(f"DELETE FROM practice_round_questions WHERE round_id IN ({placeholders})", round_ids)
             connection.execute("DELETE FROM practice_rounds WHERE account_id = ?", (user_id,))
             connection.execute("DELETE FROM review_items WHERE account_id = ?", (user_id,))
+            connection.execute("DELETE FROM feedback WHERE account_id = ?", (user_id,))
             connection.execute("DELETE FROM accounts WHERE id = ?", (user_id,))
+            connection.execute("INSERT INTO admin_audit_log(actor_role, action, account_id, detail) VALUES (?, ?, ?, ?)",
+                               (role(), "delete_account", user_id, "学习者账户及其记录已删除"))
         if session.get("account_id") == user_id:
             session.pop("account_id", None)
         return "", 204
@@ -1053,10 +1350,21 @@ def create_app(test_config=None):
     @app.post("/api/feedback")
     @limiter.limit("5 per hour")
     def create_feedback():
-        _, error = require_account()
-        if error:
-            return error
         data = request.get_json(silent=True) or {}
+        manager_active = role() == ROLE_LEARNER and parent_session_active()
+        learner_id = account_id()
+        if manager_active:
+            source = "manager"
+            requested_account = data.get("accountId")
+            learner_id = int(requested_account) if str(requested_account or "").isdigit() else None
+            if learner_id:
+                with db() as connection:
+                    if not connection.execute("SELECT 1 FROM accounts WHERE id = ?", (learner_id,)).fetchone():
+                        learner_id = None
+        elif learner_id:
+            source = "learner"
+        else:
+            return jsonify(error="请先进入学习者账户或家长/老师管理中心。"), 401
         category = (data.get("category") or "").strip()
         description = (data.get("description") or "").strip()
         contact = (data.get("contact") or "").strip()
@@ -1070,14 +1378,14 @@ def create_app(test_config=None):
             return jsonify(error="联系方式不能超过 160 个字符。"), 400
         with db() as connection:
             cursor = connection.execute(
-                "INSERT INTO feedback(category, description, contact, page, app_version) VALUES (?, ?, ?, ?, ?)",
-                (category, description, contact, page, app_version),
+                "INSERT INTO feedback(category, description, contact, page, app_version, source, account_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (category, description, contact, page, app_version, source, learner_id),
             )
         return jsonify(id=cursor.lastrowid), 201
 
     @app.get("/api/admin/feedback")
     def admin_feedback():
-        _, error = require_parent()
+        _, error = require_admin()
         if error:
             return error
         status = request.args.get("status", "open")
@@ -1085,12 +1393,21 @@ def create_app(test_config=None):
             return jsonify(error="无效的反馈筛选条件。"), 400
         page = max(1, request.args.get("page", 1, type=int))
         page_size = min(50, max(1, request.args.get("pageSize", 20, type=int)))
-        where, arguments = "", ()
+        where_clauses, arguments = [], []
         if status != "all":
-            where = " WHERE status = ?"
-            arguments = (status,)
+            where_clauses.append("status = ?")
+            arguments.append(status)
+        source = request.args.get("source", "all")
+        if source in {"learner", "manager", "admin"}:
+            where_clauses.append("source = ?")
+            arguments.append(source)
+        account_filter = request.args.get("accountId", type=int)
+        if account_filter:
+            where_clauses.append("account_id = ?")
+            arguments.append(account_filter)
+        where = " WHERE " + " AND ".join(where_clauses) if where_clauses else ""
         with db() as connection:
-            total = connection.execute("SELECT COUNT(*) FROM feedback" + where, arguments).fetchone()[0]
+            total = connection.execute("SELECT COUNT(*) FROM feedback" + where, tuple(arguments)).fetchone()[0]
             rows = connection.execute(
                 "SELECT * FROM feedback" + where + " ORDER BY id DESC LIMIT ? OFFSET ?",
                 (*arguments, page_size, (page - 1) * page_size),
@@ -1098,12 +1415,12 @@ def create_app(test_config=None):
         pages = max(1, (total + page_size - 1) // page_size)
         return jsonify(
             items=[feedback_payload(row) for row in rows], total=total, page=page,
-            pageSize=page_size, pages=pages, hasMore=page < pages,
+            pageSize=page_size, pages=pages, hasMore=page < pages, source=source,
         )
 
     @app.patch("/api/admin/feedback/<int:feedback_id>")
     def update_feedback(feedback_id):
-        _, error = require_parent()
+        _, error = require_admin()
         if error:
             return error
         status = (request.get_json(silent=True) or {}).get("status")
@@ -1116,23 +1433,48 @@ def create_app(test_config=None):
             )
         if not cursor.rowcount:
             return jsonify(error="没有找到该反馈。"), 404
+        audit("update_feedback", feedback_id=feedback_id, detail=f"状态更新为 {status}")
         return jsonify(updated=True)
 
     @app.get("/api/admin/feedback.csv")
     def export_feedback():
-        _, error = require_parent()
+        _, error = require_admin()
         if error:
             return error
         with db() as connection:
             rows = connection.execute("SELECT * FROM feedback ORDER BY id DESC").fetchall()
         output = io.StringIO()
         writer = csv.writer(output)
-        writer.writerow(["ID", "类别", "描述", "联系方式", "提交页面", "应用版本", "状态", "提交时间", "处理时间"])
+        writer.writerow(["ID", "类别", "来源", "学习者ID", "描述", "联系方式", "提交页面", "应用版本", "状态", "提交时间UTC", "提交时间上海", "处理时间UTC", "处理时间上海"])
         for row in rows:
             item = feedback_payload(row)
-            writer.writerow([item["id"], item["category"], item["description"], item["contact"], item["page"], item["appVersion"], item["status"], item["createdAt"], item["resolvedAt"] or ""])
+            writer.writerow([item["id"], item["category"], item["source"], item["accountId"] or "", item["description"], item["contact"], item["page"], item["appVersion"], item["status"], item["createdAt"]["createdAtUtc"], item["createdAt"]["createdAtLocal"], item["resolvedAt"]["createdAtUtc"], item["resolvedAt"]["createdAtLocal"]])
         return Response("\ufeff" + output.getvalue(), mimetype="text/csv; charset=utf-8",
                         headers={"Content-Disposition": "attachment; filename=sound-step-feedback.csv"})
+
+    @app.get("/api/admin/health")
+    def admin_health():
+        _, error = require_admin()
+        if error:
+            return error
+        integrity = "ok"
+        latest_backup = None
+        try:
+            with db() as connection:
+                integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
+        except sqlite3.Error:
+            integrity = "error"
+        try:
+            backup_directory = Path(os.environ.get("PHONICS_BACKUP_DIRECTORY", Path(app.config["DATABASE"]).parent / "backups"))
+            backups = [path for path in backup_directory.glob("*.sqlite3") if path.is_file()]
+            if backups:
+                latest_backup = datetime.fromtimestamp(max(path.stat().st_mtime for path in backups), timezone.utc)
+        except OSError:
+            latest_backup = None
+        backup_time = timestamp_payload(latest_backup)
+        return jsonify(service="ok", database="ok" if integrity == "ok" else "error", integrity=integrity,
+                       role=role(), displayTimeZone="Asia/Shanghai", appVersion=os.environ.get("PHONICS_APP_VERSION", "local-build"),
+                       lastBackupAtUtc=backup_time["createdAtUtc"], lastBackupAtLocal=backup_time["createdAtLocal"])
 
     @app.post("/api/login")
     @limiter.limit("10 per minute")
@@ -1140,7 +1482,7 @@ def create_app(test_config=None):
     def login():
         data = request.get_json(silent=True) or {}
         with db() as connection:
-            account = connection.execute("SELECT * FROM accounts WHERE nickname = ?", ((data.get("nickname") or "").strip(),)).fetchone()
+            account = connection.execute("SELECT * FROM accounts WHERE nickname = ? AND status = 'active'", ((data.get("nickname") or "").strip(),)).fetchone()
         if not account or not valid_pin(data.get("pin")) or not pin_matches(data["pin"], account["pin_hash"]):
             return jsonify(error="昵称或 PIN 不正确。"), 401
         session.clear()
@@ -1434,4 +1776,4 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=8501, debug=False)
+    app.run(host="127.0.0.1", port=18501 if app.config["PHONICS_ROLE"] == ROLE_ADMIN else 8501, debug=False)

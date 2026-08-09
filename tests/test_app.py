@@ -57,10 +57,10 @@ class AppTestCase(unittest.TestCase):
         return app
 
     def create_learner(self, nickname="Mia", pin="1234"):
-        admin = self.app.test_client()
-        self.assertEqual(admin.post("/api/admin/session", json={"password": ADMIN_PASSWORD}).status_code, 200)
-        self.assertEqual(admin.post("/api/admin/accounts", json={"nickname": nickname, "pin": pin}).status_code, 201)
-        return admin
+        manager = self.app.test_client()
+        self.assertEqual(manager.post("/api/manager/session", json={"password": ADMIN_PASSWORD}).status_code, 200)
+        self.assertEqual(manager.post("/api/manager/accounts", json={"nickname": nickname, "pin": pin}).status_code, 201)
+        return manager
 
     def login(self, client=None, nickname="Mia", pin="1234"):
         client = client or self.client
@@ -192,35 +192,34 @@ class SecurityAndConfigurationTest(AppTestCase):
 
 
 class AccountAndFeedbackTest(AppTestCase):
-    def test_parent_session_is_required_and_can_manage_learners(self):
-        denied = self.client.post("/api/admin/accounts", json={"nickname": "Mia", "pin": "1234"})
+    def test_manager_can_create_learners_but_cannot_use_admin_operations(self):
+        denied = self.client.post("/api/manager/accounts", json={"nickname": "Mia", "pin": "1234"})
         self.assertEqual(denied.status_code, 403)
-        admin = self.create_learner()
-        overview = admin.get("/api/admin/overview")
-        self.assertEqual(overview.status_code, 200)
-        learner = overview.json["learners"][0]
-        self.assertEqual(learner["nickname"], "Mia")
-        self.assertEqual(admin.put(f"/api/admin/accounts/{learner['id']}/pin", json={"pin": "5678"}).status_code, 200)
-        self.assertEqual(self.client.post("/api/login", json={"nickname": "Mia", "pin": "1234"}).status_code, 401)
-        self.login(pin="5678")
-        self.assertEqual(admin.delete(f"/api/admin/accounts/{learner['id']}").status_code, 204)
-        self.assertEqual(self.client.get("/api/me").status_code, 401)
+        manager = self.create_learner()
+        learner = manager.get("/api/manager/learners").json["learners"][0]
+        user_id = learner["id"]
+        self.assertEqual(manager.get("/api/admin/overview").status_code, 400)
+        self.assertEqual(manager.get(f"/api/admin/accounts/{user_id}").status_code, 403)
+        self.assertEqual(manager.put(f"/api/admin/accounts/{user_id}/pin", json={"pin": "5678"}).status_code, 403)
+        self.assertEqual(manager.patch(f"/api/admin/accounts/{user_id}", json={"nickname": "Mia 新"}).status_code, 403)
+        self.assertEqual(manager.post(f"/api/admin/accounts/{user_id}/disable", json={"reason": "测试"}).status_code, 403)
+        self.assertEqual(manager.post(f"/api/admin/accounts/{user_id}/restore").status_code, 403)
+        self.assertEqual(manager.delete(f"/api/admin/accounts/{user_id}").status_code, 403)
+        self.assertEqual(manager.delete(f"/api/manager/accounts/{user_id}").status_code, 404)
 
-    def test_feedback_requires_a_logged_in_learner_and_parent_can_manage_export_it(self):
+    def test_manager_can_submit_feedback_but_cannot_read_or_process_it(self):
         anonymous = self.client.post("/api/feedback", json={"category": "技术故障", "description": "这是未登录的反馈请求。"})
         self.assertEqual(anonymous.status_code, 401)
-        admin = self.create_learner()
+        manager = self.create_learner()
         self.login()
         created = self.client.post("/api/feedback", json={
             "category": "技术故障", "description": "自由练页面在网络较慢时没有加载提示。", "contact": "parent@example.test",
             "page": "/practice/free", "appVersion": "local",
         })
         self.assertEqual(created.status_code, 201)
-        feedback = admin.get("/api/admin/feedback").json["items"]
-        self.assertEqual(feedback[0]["status"], "open")
-        self.assertEqual(admin.patch(f"/api/admin/feedback/{created.json['id']}", json={"status": "resolved"}).status_code, 200)
-        exported = admin.get("/api/admin/feedback.csv")
-        self.assertIn("自由练页面", exported.data.decode("utf-8-sig"))
+        self.assertEqual(manager.get("/api/admin/feedback").status_code, 403)
+        self.assertEqual(manager.patch(f"/api/admin/feedback/{created.json['id']}", json={"status": "resolved"}).status_code, 403)
+        self.assertEqual(manager.get("/api/admin/feedback.csv").status_code, 403)
 
     def test_login_page_has_no_feedback_or_account_enumeration_markup(self):
         login = self.client.get("/").get_data(as_text=True)
@@ -340,6 +339,76 @@ class PersistentPracticeTest(AppTestCase):
         target = next(item for item in cards.json if item["phoneme"] == "ɔɪ")
         self.assertEqual((target["example"], target["exampleIpa"]), ("boy", "/bɔɪ/"))
         self.assertEqual(target["audioLabel"], "示例词 boy 的发音")
+
+
+class ManagementWorkspaceTest(AppTestCase):
+    def test_manager_dashboard_returns_shanghai_time_and_feedback_context(self):
+        manager = self.app.test_client()
+        self.assertEqual(manager.post("/api/manager/session", json={"password": ADMIN_PASSWORD}).status_code, 200)
+        created = manager.post("/api/manager/accounts", json={"nickname": "Mia", "pin": "1234"})
+        self.assertEqual(created.status_code, 201)
+        user_id = created.json["id"]
+        fresh_overview = manager.get(f"/api/manager/overview?accountId={user_id}&window=7").json
+        self.assertNotIn("inactive", {item["key"] for item in fresh_overview["attention"]})
+        with sqlite3.connect(self.database) as connection:
+            connection.execute(
+                """INSERT INTO attempts(account_id, word_id, target_phoneme, question_type, selected_answer, is_correct, training_mode, created_at)
+                   VALUES (?, 'hat', 'æ', 'fill', 'hat', 0, 'daily', '2026-08-09 11:42:00')""", (user_id,)
+            )
+            connection.execute(
+                """INSERT INTO review_items(account_id, word_id, target_phoneme, question_type, error_count)
+                   VALUES (?, 'hat', 'æ', 'fill', 2)""", (user_id,)
+            )
+        overview = manager.get(f"/api/manager/overview?accountId={user_id}&window=7")
+        self.assertEqual(overview.status_code, 200)
+        payload = overview.json
+        self.assertEqual((payload["window"], len(payload["series"])), (7, 7))
+        self.assertEqual(payload["recentAttempts"][0]["createdAtUtc"], "2026-08-09T11:42:00Z")
+        self.assertTrue(payload["recentAttempts"][0]["createdAtLocal"].endswith("+08:00"))
+        self.assertEqual(payload["recentAttempts"][0]["displayTimeZone"], "Asia/Shanghai")
+        self.assertIn("repeat-errors", {item["key"] for item in payload["attention"]})
+        feedback = manager.post("/api/feedback", json={
+            "category": "使用体验", "description": "家长看板希望看到更清楚的学习趋势。", "accountId": user_id,
+        })
+        self.assertEqual(feedback.status_code, 201)
+        self.assertEqual(manager.get("/api/admin/feedback?status=all").status_code, 403)
+
+    def test_admin_role_isolated_and_writes_account_audit_log(self):
+        admin_app = self.make_app(
+            DATABASE=str(Path(self.workdir.name) / "admin-role.db"),
+            PHONICS_ROLE="admin",
+            MANAGER_PASSWORD="manager-password-that-is-long",
+            ADMIN_PASSWORD=ADMIN_PASSWORD,
+        )
+        admin = admin_app.test_client()
+        self.assertEqual(admin.get("/").status_code, 404)
+        self.assertEqual(admin_app.config["SESSION_COOKIE_NAME"], "sound_step_admin")
+        self.assertEqual(admin.get("/admin").status_code, 200)
+        self.assertEqual(admin.post("/api/admin/session", json={"password": ADMIN_PASSWORD}).status_code, 200)
+        created = admin.post("/api/admin/accounts", json={"nickname": "Noah", "pin": "5678"})
+        self.assertEqual(created.status_code, 201)
+        user_id = created.json["id"]
+        with sqlite3.connect(admin_app.config["DATABASE"]) as connection:
+            connection.execute(
+                "INSERT INTO feedback(category, description, contact, account_id) VALUES (?, ?, ?, ?)",
+                ("技术故障", "管理员需要处理的测试反馈。", "parent@example.test", user_id),
+            )
+        renamed = admin.patch(f"/api/admin/accounts/{user_id}", json={"nickname": "Noah 新"})
+        self.assertEqual((renamed.status_code, renamed.json["nickname"]), (200, "Noah 新"))
+        self.assertEqual(admin.post(f"/api/admin/accounts/{user_id}/disable", json={"reason": "测试停用"}).json["status"], "disabled")
+        self.assertEqual(admin.post(f"/api/admin/accounts/{user_id}/restore").json["status"], "active")
+        feedback = admin.get("/api/admin/feedback").json["items"]
+        self.assertEqual((feedback[0]["accountId"], feedback[0]["contact"]), (user_id, "parent@example.test"))
+        self.assertEqual(admin.patch(f"/api/admin/feedback/{feedback[0]['id']}", json={"status": "resolved"}).status_code, 200)
+        self.assertIn("管理员需要处理的测试反馈", admin.get("/api/admin/feedback.csv").data.decode("utf-8-sig"))
+        self.assertEqual(admin.delete(f"/api/admin/accounts/{user_id}").status_code, 204)
+        health = admin.get("/api/admin/health").json
+        self.assertEqual((health["role"], health["lastBackupAtUtc"]), ("admin", None))
+        with sqlite3.connect(admin_app.config["DATABASE"]) as connection:
+            actions = {row[0] for row in connection.execute("SELECT action FROM admin_audit_log")}
+            feedback_count = connection.execute("SELECT COUNT(*) FROM feedback WHERE account_id = ?", (user_id,)).fetchone()[0]
+        self.assertTrue({"create_account", "rename_account", "disable_account", "restore_account", "delete_account"}.issubset(actions))
+        self.assertEqual(feedback_count, 0)
 
 
 class MigrationTest(AppTestCase):
