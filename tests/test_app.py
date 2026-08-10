@@ -225,7 +225,10 @@ class AccountAndFeedbackTest(AppTestCase):
         login = self.client.get("/").get_data(as_text=True)
         self.assertNotIn("feedback-dialog", login)
         self.assertNotIn('list="accounts"', login)
-        self.assertIn('autocomplete="one-time-code"', login)
+        self.assertIn('name="learner-pin"', login)
+        self.assertIn('type="tel"', login)
+        self.assertIn('autocomplete="off"', login)
+        self.assertNotIn('id="login-pin" name="learner-access-code" type="password"', login)
         self.assertIn('name="csrf-token"', login)
 
     def test_healthz_is_minimal_and_returns_503_when_database_cannot_open(self):
@@ -330,6 +333,28 @@ class PersistentPracticeTest(AppTestCase):
         self.assertEqual(plan["days"][1]["status"], "locked")
         self.assertEqual(self.post_round("daily", 7).status_code, 423)
         self.assertEqual(self.client.get("/api/days/7/questions/0").status_code, 404)
+
+    def test_scheduled_day_uses_the_learner_creation_day_in_shanghai(self):
+        scheduled_app = self.make_app(
+            DATABASE=str(Path(self.workdir.name) / "schedule.db"),
+            CURRENT_DATE="2026-08-10",
+        )
+        scheduled = scheduled_app.test_client()
+        manager = scheduled_app.test_client()
+        self.assertEqual(manager.post("/api/manager/session", json={"password": ADMIN_PASSWORD}).status_code, 200)
+        self.assertEqual(manager.post("/api/manager/accounts", json={"nickname": "Mia", "pin": "1234"}).status_code, 201)
+        with sqlite3.connect(scheduled_app.config["DATABASE"]) as connection:
+            # SQLite timestamps are UTC; this is 2026-08-05 23:59 in Shanghai.
+            connection.execute("UPDATE accounts SET created_at = ? WHERE nickname = ?", ("2026-08-05 15:59:00", "Mia"))
+        self.login(scheduled, "Mia", "1234")
+
+        first = scheduled.get("/api/days").json
+        second = scheduled.get("/api/days").json
+        overview = scheduled.get("/api/practice/overview").json
+
+        self.assertEqual((first["scheduledDay"], second["scheduledDay"]), (6, 6))
+        self.assertEqual(overview["scheduledDay"], 6)
+        self.assertEqual(first["recommendedDay"], 1)
 
     def test_authenticated_page_routes_and_daily_progress_are_available(self):
         for route in ["/home", "/practice/daily/1", "/practice/free", "/review", "/practice/review", "/library", "/rewards"]:

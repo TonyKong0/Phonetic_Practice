@@ -86,12 +86,21 @@ const toast = (message, type = "success", options = {}) => {
   const region = $("#toast-region");
   if (!region) return { close() {}, update() {} };
   const element = create("div", "toast toast--" + type);
+  if (options.passive) element.classList.add("toast--passive");
   element.setAttribute("role", type === "error" ? "alert" : "status");
   const symbol = create("span", "toast-icon");
-  symbol.innerHTML = icon(toastIcons[type] || toastIcons.success);
+  if (options.sticker) {
+    const stickers = options.stickers || [options.sticker];
+    element.classList.add("toast--sticker");
+    symbol.classList.add("toast-icon--sticker");
+    symbol.innerHTML = stickers.map((sticker) => svgSticker(sticker.id)).join("");
+  } else {
+    symbol.innerHTML = icon(toastIcons[type] || toastIcons.success);
+  }
   const copy = create("span", "toast-copy", message);
   const close = create("button", "toast-close", "×");
   close.type = "button"; close.setAttribute("aria-label", "关闭提示");
+  close.hidden = Boolean(options.passive);
   const dismiss = () => { clearTimeout(element.timer); element.remove(); };
   close.addEventListener("click", dismiss);
   element.append(symbol, copy, close); region.append(element);
@@ -131,7 +140,21 @@ const audioButton = (url, label, extra = "") => {
   button.addEventListener("click", () => { cancelSequence(); playAudio(url, button).catch(() => {}); });
   return button;
 };
-const svgSticker = (id) => `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5 39 14l11-2 1 11 9 7-7 9 2 11-11 1-7 9-9-7-11 2-1-11-9-7 7-9-2-11 11-1z"/><path d="M23 32l6 6 13-14"/></svg>`;
+const stickerArt = {
+  "first-correct": "M23 32l6 6 13-14",
+  "warm-up": "M32 15c5 7 10 10 10 19a10 10 0 1 1-20 0c0-6 4-11 8-16l2-3zm0 13c-2 3-4 5-4 8a4 4 0 0 0 8 0c0-3-2-5-4-8z",
+  steady: "M18 37c5-12 23-12 28 0M20 42h24M25 27v9m14-9v9",
+  century: "M18 25h8v15h-8zm12 0h7v15h-7zm11 0h5v15h-5",
+  "day-1": "m20 38 12-18 12 18-12 7zM32 20v25",
+  "day-3": "m18 40 14-22 14 22-14 5zM32 18v27",
+  "day-5": "m17 39 15-23 15 23-15 6zM32 16v29",
+  "day-10": "M18 28h28M22 22l10-8 10 8M24 30v14m8-14v14m8-14v14",
+  "sound-5": "M20 38V26l13-7v26zm13-10 10-6v14l-10-6M22 43h20",
+  "sound-15": "M18 39V27l10-6v24zm10-7 9-5v10l-9-5m11-8 7-4v24l-7-4",
+  "sound-30": "M18 42V22l12-7v34zm12-10 8-5v10l-8-5m10-11 6-4v30l-6-4",
+  "sound-44": "M18 40V24l14-8v32zm14-9 11-7v14l-11-7M22 45h20",
+};
+const svgSticker = (id) => `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5 39 14l11-2 1 11 9 7-7 9 2 11-11 1-7 9-9-7-11 2-1-11-9-7 7-9-2-11 11-1z"/><path d="${stickerArt[id] || stickerArt["first-correct"]}"/></svg>`;
 
 async function refreshAccountBar() {
   const bar = $("#account-bar");
@@ -227,18 +250,20 @@ async function initHome() {
     const node = create(day.unlocked ? "a" : "button", `day-card day-node ${day.status}`);
     if (day.unlocked) node.href = `/practice/daily/${day.day}`;
     else { node.type = "button"; node.setAttribute("aria-disabled", "true"); node.addEventListener("click", () => toast(day.lockedReason || "请先完成前面的课程。", "warning")); }
-    if (day.day === plan.recommendedDay) node.setAttribute("aria-current", "step");
+    const isScheduledToday = day.day === plan.scheduledDay;
+    if (isScheduledToday) { node.classList.add("scheduled"); node.setAttribute("aria-current", "step"); }
     const marker = create("span", "day-node-marker");
     marker.innerHTML = icon(day.status === "completed" ? "m5 12 4 4 10-10" : day.status === "locked" ? "M7 11V8a5 5 0 0 1 10 0v3m-11 0h12v9H6z" : "m9 6 7 6-7 6z");
-    const statusText = day.status === "completed" ? "已完成" : day.status === "in_progress" ? "继续闯关" : day.status === "locked" ? "尚未解锁" : "可以开始";
-    node.append(marker, create("span", "day-node-label", `第 ${String(day.day).padStart(2, "0")} 天`), create("strong", "", `${day.completedCount}/${day.questionCount}`), create("small", "", statusText));
+    const statusText = isScheduledToday ? "今天应完成" : day.status === "completed" ? "已完成" : day.status === "in_progress" ? "继续闯关" : day.status === "locked" ? "尚未解锁" : "可以开始";
+    node.append(marker, create("span", "day-node-label", isScheduledToday ? `今天 · 第 ${String(day.day).padStart(2, "0")} 天` : `第 ${String(day.day).padStart(2, "0")} 天`), create("strong", "", `${day.completedCount}/${day.questionCount}`), create("small", "", statusText));
     node.addEventListener("focus", () => renderDayDetail(day));
     node.addEventListener("mouseenter", () => renderDayDetail(day));
     return node;
   }));
   clearLoading(grid);
-  const next = plan.days.find((day) => day.day === plan.recommendedDay) || plan.days[0];
-  renderDayDetail(next);
+  const scheduled = plan.days.find((day) => day.day === plan.scheduledDay) || plan.days[0];
+  const next = plan.days.find((day) => day.day === plan.recommendedDay) || scheduled;
+  renderDayDetail(scheduled);
   $("#continue-course").href = `/practice/daily/${next.day}`;
   const continueCopy = $("#continue-course small");
   if (continueCopy) continueCopy.textContent = next.status === "in_progress" ? `继续第 ${next.day} 天 · 第 ${(next.resumeIndex ?? 0) + 1} 题` : next.completed ? "十天课程已完成" : `从第 ${next.day} 天开始`;
@@ -341,19 +366,13 @@ async function initPractice() {
     track.setAttribute("aria-valuetext", `已完成 ${completed} / ${state.round.total} 题`);
     $("#practice-progress").textContent = state.round.status === "complete" ? `${labelForRound()} · 已完成` : `${labelForRound()} · ${state.round.currentIndex + 1} / ${state.round.total}`;
   };
-  const animateXp = (amount, source, totalXp) => {
+  const updateXp = (amount, totalXp) => {
     const meter = $("#header-xp");
     if (!amount || !meter) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced || !source?.getBoundingClientRect) { meter.textContent = `${totalXp} XP`; return; }
-    const start = source.getBoundingClientRect(); const end = meter.getBoundingClientRect();
-    const token = create("span", "xp-flight", `+${amount} XP`); document.body.append(token);
-    token.style.left = `${start.left + start.width / 2}px`; token.style.top = `${start.top}px`;
-    token.animate([
-      { transform: "translate(-50%, 0) scale(.85)", opacity: 0 },
-      { transform: "translate(-50%, -18px) scale(1)", opacity: 1, offset: .25 },
-      { transform: `translate(${end.left - start.left}px, ${end.top - start.top}px) scale(.65)`, opacity: 0 },
-    ], { duration: 650, easing: "cubic-bezier(.2,.8,.2,1)" }).finished.finally(() => { token.remove(); meter.textContent = `${totalXp} XP`; meter.classList.add("xp-bump"); setTimeout(() => meter.classList.remove("xp-bump"), 260); });
+    meter.textContent = `${totalXp} XP`;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      meter.classList.add("xp-bump"); setTimeout(() => meter.classList.remove("xp-bump"), 260);
+    }
   };
   const load = async () => {
     cancelSequence();
@@ -421,12 +440,29 @@ async function initPractice() {
       const groups = [["元音", ["iː", "ɪ", "e", "æ", "ʌ", "ɒ", "uː", "ʊ", "ɑː", "ɔː", "ɜː", "ə", "eɪ", "aɪ", "ɔɪ", "aʊ", "əʊ", "ɪə", "eə", "ʊə"]], ["辅音", ["b", "d", "dʒ", "f", "h", "j", "k", "l", "m", "n", "p", "r", "s", "t", "tʃ", "v", "w", "z", "ð", "ŋ", "ɡ", "ʃ", "ʒ", "θ"]], ["符号", ["ˈ", "ˌ"]]];
       const coreAnswer = () => input.value.trim().replace(/^[/\[]+/, "").replace(/[/\]]+$/, "");
       const setAnswer = (value) => { input.value = value ? `/${value}/` : ""; };
+      const selectionInCore = () => {
+        const value = input.value;
+        const core = coreAnswer();
+        const offset = value.startsWith("/") ? 1 : 0;
+        const start = Math.max(0, Math.min(core.length, (input.selectionStart ?? value.length) - offset));
+        const end = Math.max(start, Math.min(core.length, (input.selectionEnd ?? value.length) - offset));
+        return { core, start, end, offset };
+      };
+      const moveCaret = (position) => {
+        const caret = Math.max(0, Math.min(input.value.length, position));
+        input.focus(); input.setSelectionRange(caret, caret);
+      };
+      const insertSound = (sound) => {
+        const { core, start, end } = selectionInCore();
+        setAnswer(core.slice(0, start) + sound + core.slice(end));
+        moveCaret(start + sound.length + 1);
+      };
       const setMode = (mode) => {
         const usePicker = mode === "picker";
         picker.classList.toggle("active", usePicker); manual.classList.toggle("active", !usePicker);
         picker.setAttribute("aria-pressed", String(usePicker)); manual.setAttribute("aria-pressed", String(!usePicker));
         pickerPanel.hidden = !usePicker; helper.hidden = !usePicker;
-        input.readOnly = usePicker; input.setAttribute("aria-readonly", String(usePicker));
+        input.readOnly = false; input.removeAttribute("aria-readonly");
         input.placeholder = usePicker ? "/点选下方音素/" : "例如：/kæt/";
         if (!usePicker) setTimeout(() => input.focus(), 0);
       };
@@ -436,7 +472,7 @@ async function initPractice() {
         sounds.forEach((sound) => {
           const key = create("button", "ipa-key", `/${sound}/`); key.type = "button";
           key.setAttribute("aria-label", `添加音素 /${sound}/`);
-          key.addEventListener("click", () => { setAnswer(coreAnswer() + sound); input.focus(); });
+          key.addEventListener("click", () => insertSound(sound));
           keys.append(key);
         });
         group.append(keys); pickerPanel.append(group);
@@ -445,9 +481,11 @@ async function initPractice() {
       const remove = create("button", "button button-secondary", "删除末尾"); remove.type = "button";
       const clear = create("button", "button button-secondary", "清空"); clear.type = "button";
       remove.addEventListener("click", () => {
-        const value = coreAnswer(); const tokens = groups.flatMap(([, sounds]) => sounds).sort((left, right) => right.length - left.length);
-        const token = tokens.find((item) => value.endsWith(item));
-        setAnswer(token ? value.slice(0, -token.length) : value.slice(0, -1)); input.focus();
+        const { core, start, end } = selectionInCore(); const tokens = groups.flatMap(([, sounds]) => sounds).sort((left, right) => right.length - left.length);
+        if (start !== end) { setAnswer(core.slice(0, start) + core.slice(end)); moveCaret(start + 1); return; }
+        const token = tokens.find((item) => core.slice(0, start).endsWith(item));
+        const nextStart = token ? start - token.length : Math.max(0, start - 1);
+        setAnswer(core.slice(0, nextStart) + core.slice(start)); moveCaret(nextStart + 1);
       });
       clear.addEventListener("click", () => { setAnswer(""); input.focus(); });
       actions.append(remove, clear); pickerPanel.append(actions);
@@ -518,8 +556,13 @@ async function initPractice() {
     const next = create("button", "button button-primary", state.round.status === "complete" ? "查看本轮结算" : "下一题");
     next.type = "button"; next.addEventListener("click", () => load()); feedback.append(next);
     panel.append(feedback); next.focus();
-    animateXp(result.xpAwarded, feedback, result.stats.xp);
-    if (result.newStickers.length) toast(`获得新贴纸：${result.newStickers.map((item) => item.title).join("、")}`);
+    updateXp(result.xpAwarded, result.stats.xp);
+    if (result.newStickers.length) {
+      const [sticker] = result.newStickers;
+      toast(`获得新贴纸：${result.newStickers.map((item) => item.title).join("、")}`, "success", {
+        sticker, stickers: result.newStickers, passive: true, duration: 2800,
+      });
+    }
   };
   const renderRoundComplete = () => {
     const panel = $("#question-panel"); panel.className = "surface question-panel round-complete"; panel.replaceChildren();
@@ -543,7 +586,7 @@ async function initPractice() {
     if (state.mode === "daily" && completion?.nextDayUnlocked) { const nextDay = create("a", "button button-primary", `进入第 ${completion.nextDay} 天`); nextDay.href = `/practice/daily/${completion.nextDay}`; actions.append(nextDay); }
     panel.append(actions);
     title.focus();
-    if (state.mode === "daily" && state.justCompleted && typeof window.confetti === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (state.justCompleted && typeof window.confetti === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       window.confetti({ particleCount: 70, spread: 62, startVelocity: 42, origin: { x: .2, y: .72 }, colors: ["#2563eb", "#16a36a", "#f4a51c", "#ef5b75"] });
       window.confetti({ particleCount: 70, spread: 62, startVelocity: 42, origin: { x: .8, y: .72 }, colors: ["#2563eb", "#16a36a", "#f4a51c", "#ef5b75"] });
       state.justCompleted = false;
@@ -705,27 +748,29 @@ const workspaceTrend = (series) => {
 
 async function initManagerParent() {
   const panel = $("#parent-panel"); if (!panel) return;
+  const pageHeading = document.querySelector(".page-parent .parent-heading");
   let selectedWindow = 7; window.managerSelectedAccountId = null;
   const showLogin = () => {
-    panel.className = "parent-layout"; panel.replaceChildren(); clearLoading(panel);
-    const intro = create("div"); intro.append(create("p", "eyebrow", "家长 / 老师管理"), create("h2", "", "先验证管理密码"), create("p", "muted", "进入后查看学习者趋势、需要关注和最近答题。"));
+    pageHeading.hidden = true; panel.className = "parent-layout management-login"; panel.replaceChildren(); clearLoading(panel);
+    const intro = create("div"); intro.append(create("p", "eyebrow", "家长 / 老师管理"), create("h1", "", "学习看板"), create("p", "muted", "验证后查看学习者趋势、需要关注和最近答题。"));
     const form = create("form", "surface form-card"); const label = create("label", "", "管理密码"); label.htmlFor = "manager-password"; const input = create("input"); input.id = "manager-password"; input.type = "password"; input.autocomplete = "current-password"; input.required = true; input.placeholder = "家长或老师管理密码"; const submit = create("button", "button button-primary button-wide", "验证并进入看板"); submit.type = "submit"; const message = create("p", "form-message"); form.append(create("p", "eyebrow", "管理验证"), create("h2", "", "进入学习看板"), label, input, submit, message);
     form.addEventListener("submit", async (event) => { event.preventDefault(); submit.disabled = true; message.textContent = ""; try { await request("/api/manager/session", { method: "POST", body: JSON.stringify({ password: input.value }) }); renderDashboard(); } catch (error) { message.textContent = error.message; } finally { submit.disabled = false; } }); panel.append(intro, form);
   };
   const renderDashboard = async () => {
+    pageHeading.hidden = false;
     panel.className = "manager-dashboard"; panel.replaceChildren(create("p", "muted", "正在载入学习者数据…"));
     try {
       const list = await request("/api/manager/learners"); const active = list.learners.filter((item) => item.status === "active");
       if (!active.length) {
         const empty = create("section", "surface manager-card empty-state");
         empty.append(create("h2", "", "先创建一个学习者"), create("p", "muted", "创建后就能在这里查看练习趋势、需要关注和最近答题。"));
-        const createForm = create("form", "admin-create-form"); const name = create("input"); name.placeholder = "昵称"; name.maxLength = 16; name.required = true; name.setAttribute("aria-label", "学习者昵称"); const pin = create("input"); pin.type = "password"; pin.inputMode = "numeric"; pin.pattern = "[0-9]{4}"; pin.maxLength = 4; pin.placeholder = "四位 PIN"; pin.required = true; pin.setAttribute("aria-label", "学习者四位 PIN"); const add = create("button", "button button-primary", "创建学习者"); add.type = "submit"; createForm.append(name, pin, add); createForm.addEventListener("submit", async (event) => { event.preventDefault(); add.disabled = true; try { await request("/api/manager/accounts", { method: "POST", body: JSON.stringify({ nickname: name.value, pin: pin.value }) }); toast("学习者账户已创建。", "success"); renderDashboard(); } catch (error) { toast(error.message, "error"); add.disabled = false; } }); empty.append(createForm); panel.replaceChildren(empty); return;
+        const createForm = create("form", "admin-create-form"); const name = create("input"); name.placeholder = "昵称"; name.maxLength = 16; name.required = true; name.setAttribute("aria-label", "学习者昵称"); const pin = create("input"); pin.type = "tel"; pin.inputMode = "numeric"; pin.autocomplete = "off"; pin.pattern = "[0-9]{4}"; pin.maxLength = 4; pin.placeholder = "四位 PIN"; pin.required = true; pin.setAttribute("aria-label", "学习者四位 PIN"); const add = create("button", "button button-primary", "创建学习者"); add.type = "submit"; createForm.append(name, pin, add); createForm.addEventListener("submit", async (event) => { event.preventDefault(); add.disabled = true; try { await request("/api/manager/accounts", { method: "POST", body: JSON.stringify({ nickname: name.value, pin: pin.value }) }); toast("学习者账户已创建。", "success"); renderDashboard(); } catch (error) { toast(error.message, "error"); add.disabled = false; } }); empty.append(createForm); panel.replaceChildren(empty); return;
       }
       const selectedId = window.managerSelectedAccountId && active.some((item) => item.id === window.managerSelectedAccountId) ? window.managerSelectedAccountId : active[0].id;
       const data = await request(`/api/manager/overview?accountId=${selectedId}&window=${selectedWindow}`); window.managerSelectedAccountId = selectedId; panel.replaceChildren();
       const toolbar = create("div", "manager-toolbar surface"); const heading = create("div"); heading.append(create("p", "eyebrow", "当前学习者"), create("h2", "", data.learner.nickname), create("p", "muted", `最近练习：${managerDisplayDate(data.recentAttempts[0])} · 时间按上海显示`)); toolbar.append(heading, workspaceButton("结束管理", async () => { await request("/api/manager/session", { method: "DELETE" }); showLogin(); })); panel.append(toolbar);
       const layout = create("div", "manager-layout"); const rail = create("aside", "learner-rail surface"); rail.append(create("h3", "", "学习者")); list.learners.forEach((learner) => { const tab = create("button", `learner-tab ${learner.id === selectedId ? "active" : ""} ${learner.status === "disabled" ? "disabled" : ""}`); tab.type = "button"; tab.append(create("strong", "", learner.nickname), create("small", "", learner.status === "disabled" ? "已停用" : learner.lastPracticeAt ? `最近 ${managerDisplayDate(learner.lastPracticeAt)}` : "尚未练习")); tab.addEventListener("click", () => { if (learner.status === "active") { window.managerSelectedAccountId = learner.id; renderDashboard(); } }); rail.append(tab); });
-      const createForm = create("form", "manager-card manager-create-form"); createForm.append(create("h3", "", "新建学习者")); const name = create("input"); name.id = "manager-learner-name"; name.placeholder = "昵称"; name.maxLength = 16; name.required = true; name.setAttribute("aria-label", "学习者昵称"); const pin = create("input"); pin.id = "manager-learner-pin"; pin.type = "password"; pin.inputMode = "numeric"; pin.pattern = "[0-9]{4}"; pin.maxLength = 4; pin.placeholder = "四位 PIN"; pin.required = true; pin.setAttribute("aria-label", "学习者四位 PIN"); const add = create("button", "button button-primary", "创建"); add.type = "submit"; createForm.append(name, pin, add); createForm.addEventListener("submit", async (event) => { event.preventDefault(); add.disabled = true; try { await request("/api/manager/accounts", { method: "POST", body: JSON.stringify({ nickname: name.value, pin: pin.value }) }); toast("学习者账户已创建。", "success"); renderDashboard(); } catch (error) { toast(error.message, "error"); add.disabled = false; } }); rail.append(createForm); layout.append(rail);
+      const createForm = create("form", "manager-card manager-create-form"); createForm.append(create("h3", "", "新建学习者")); const name = create("input"); name.id = "manager-learner-name"; name.placeholder = "昵称"; name.maxLength = 16; name.required = true; name.setAttribute("aria-label", "学习者昵称"); const pin = create("input"); pin.id = "manager-learner-pin"; pin.type = "tel"; pin.inputMode = "numeric"; pin.autocomplete = "off"; pin.pattern = "[0-9]{4}"; pin.maxLength = 4; pin.placeholder = "四位 PIN"; pin.required = true; pin.setAttribute("aria-label", "学习者四位 PIN"); const add = create("button", "button button-primary", "创建"); add.type = "submit"; createForm.append(name, pin, add); createForm.addEventListener("submit", async (event) => { event.preventDefault(); add.disabled = true; try { await request("/api/manager/accounts", { method: "POST", body: JSON.stringify({ nickname: name.value, pin: pin.value }) }); toast("学习者账户已创建。", "success"); renderDashboard(); } catch (error) { toast(error.message, "error"); add.disabled = false; } }); rail.append(createForm); layout.append(rail);
       const main = create("div", "manager-main"); const stats = create("div", "manager-stats"); [[data.summary.practiceDays, "练习天数", `近 ${selectedWindow} 天`], [data.summary.answers, "答题数", "重复练习也记录"], [`${data.summary.accuracy}%`, "正确率", "窗口内答题"], [data.summary.pendingReview, "待巩固", "需要再练一次"]].forEach(([value, label, detail]) => { const card = create("article", "surface manager-stat"); card.append(create("strong", "", value), create("span", "", label), create("small", "", detail)); stats.append(card); }); main.append(stats);
       const panels = create("div", "manager-panels"); const trend = create("section", "surface manager-card"); const trendHeading = create("div", "manager-card-heading"); const trendCopy = create("div"); trendCopy.append(create("h3", "", "练习趋势"), create("p", "", `近 ${selectedWindow} 天每日答题数与正确率`)); const toggle = create("div", "window-toggle"); [7, 30].forEach((days) => { const button = create("button", days === selectedWindow ? "active" : "", `${days} 天`); button.type = "button"; button.addEventListener("click", () => { selectedWindow = days; renderDashboard(); }); toggle.append(button); }); trendHeading.append(trendCopy, toggle); trend.append(trendHeading, workspaceTrend(data.series)); const legend = create("div", "trend-legend"); legend.append(create("span", "", "答题数"), create("span", "", "正确率")); trend.append(legend); panels.append(trend);
       const mastery = create("section", "surface manager-card"); const masteryHeading = create("div", "manager-card-heading"); const masteryTitle = create("div"); masteryTitle.append(create("h3", "", "音素掌握"), create("p", "", `${data.summary.masteredPhonemes} / 44 个已掌握`)); masteryHeading.append(masteryTitle); mastery.append(masteryHeading); const masteryList = create("div", "mastery-list"); data.mastery.filter((item) => item.status !== "未开始").slice(0, 8).forEach((item) => { const row = create("div", `mastery-row ${item.status === "已掌握" ? "mastered" : ""}`); row.append(create("strong", "", `/${item.phoneme}/`)); const track = create("span"); const fill = create("i"); fill.style.width = `${item.progress}%`; track.append(fill); row.append(track, create("small", "", item.status)); masteryList.append(row); }); if (!masteryList.children.length) masteryList.append(create("p", "muted", "完成练习后会显示音素掌握情况。")); mastery.append(masteryList); panels.append(mastery); main.append(panels);
@@ -738,8 +783,10 @@ async function initManagerParent() {
 
 async function initDeveloperAdmin() {
   const panel = $("#admin-panel"); if (!panel) return;
-  const showLogin = () => { panel.className = "parent-layout"; panel.replaceChildren(); clearLoading(panel); const intro = create("div"); intro.append(create("p", "eyebrow", "开发者管理员端"), create("h2", "", "独立管理入口"), create("p", "muted", "处理反馈、账户高级操作和服务健康。")); const form = create("form", "surface form-card"); const label = create("label", "", "管理员密码"); label.htmlFor = "admin-password"; const input = create("input"); input.id = "admin-password"; input.type = "password"; input.autocomplete = "current-password"; input.required = true; input.placeholder = "开发者管理员密码"; const submit = create("button", "button button-primary button-wide", "进入管理台"); submit.type = "submit"; const message = create("p", "form-message"); form.append(create("p", "eyebrow", "独立子域"), create("h2", "", "管理员验证"), label, input, submit, message); form.addEventListener("submit", async (event) => { event.preventDefault(); submit.disabled = true; try { await request("/api/admin/session", { method: "POST", body: JSON.stringify({ password: input.value }) }); renderDashboard(); } catch (error) { message.textContent = error.message; } finally { submit.disabled = false; } }); panel.append(intro, form); };
+  const pageHeading = document.querySelector(".page-admin .parent-heading");
+  const showLogin = () => { pageHeading.hidden = true; panel.className = "parent-layout management-login"; panel.replaceChildren(); clearLoading(panel); const intro = create("div"); intro.append(create("p", "eyebrow", "开发者管理员端"), create("h1", "", "独立管理入口"), create("p", "muted", "处理反馈、账户高级操作和服务健康。")); const form = create("form", "surface form-card"); const label = create("label", "", "管理员密码"); label.htmlFor = "admin-password"; const input = create("input"); input.id = "admin-password"; input.type = "password"; input.autocomplete = "current-password"; input.required = true; input.placeholder = "开发者管理员密码"; const submit = create("button", "button button-primary button-wide", "进入管理台"); submit.type = "submit"; const message = create("p", "form-message"); form.append(create("p", "eyebrow", "独立子域"), create("h2", "", "管理员验证"), label, input, submit, message); form.addEventListener("submit", async (event) => { event.preventDefault(); submit.disabled = true; try { await request("/api/admin/session", { method: "POST", body: JSON.stringify({ password: input.value }) }); renderDashboard(); } catch (error) { message.textContent = error.message; } finally { submit.disabled = false; } }); panel.append(intro, form); };
   const renderDashboard = async () => {
+    pageHeading.hidden = false;
     panel.className = "developer-dashboard"; panel.replaceChildren(create("p", "muted", "正在载入管理数据…"));
     try {
       const data = await request("/api/admin/overview"); const health = await request("/api/admin/health"); panel.replaceChildren(); const toolbar = create("div", "developer-toolbar surface"); const title = create("div"); title.append(create("p", "eyebrow", "平衡总览"), create("h2", "", "开发者管理台"), create("p", "muted", `${data.learners.length} 位学习者 · 待处理反馈 ${data.feedback.open} 条`)); toolbar.append(title, workspaceButton("结束管理", async () => { await request("/api/admin/session", { method: "DELETE" }); showLogin(); })); panel.append(toolbar);
@@ -748,7 +795,7 @@ async function initDeveloperAdmin() {
       const renderFeedback = async (status) => { list.replaceChildren(create("p", "muted", "正在加载反馈…")); const result = await request(`/api/admin/feedback?status=${status}&pageSize=20`); list.replaceChildren(); if (!result.items.length) { list.append(create("p", "empty-state", "没有符合条件的反馈。")); return; } result.items.forEach((item) => { const card = create("article", "feedback-item"); const meta = create("div", "feedback-meta"); meta.append(create("span", "feedback-source", item.source === "manager" ? "家长/老师端" : "学习者端"), create("span", "", managerDisplayDate(item.createdAt))); card.append(create("strong", "", item.category), meta, create("p", "", item.description)); if (item.accountId) card.append(create("small", "muted", `关联学习者 #${item.accountId}`)); if (item.contact) card.append(create("small", "muted", `联系方式：${item.contact}`)); const action = workspaceButton(item.status === "open" ? "标记已处理" : "恢复未处理", async () => { action.disabled = true; try { await request(`/api/admin/feedback/${item.id}`, { method: "PATCH", body: JSON.stringify({ status: item.status === "open" ? "resolved" : "open" }) }); toast("反馈状态已更新。", "success"); renderFeedback(status); } catch (error) { toast(error.message, "error"); action.disabled = false; } }); card.append(action); list.append(card); }); };
       filter.addEventListener("change", () => renderFeedback(filter.value)); panel.append(columns); await renderFeedback("open");
       const healthSection = create("section", "surface developer-section"); healthSection.append(create("p", "eyebrow", "系统健康"), create("h2", "", "只读检查")); const healthList = create("ul", "health-list"); [["服务", health.service], ["数据库", health.database], ["完整性", health.integrity], ["最近备份", managerDisplayDate({ createdAtLocal: health.lastBackupAtLocal, createdAtUtc: health.lastBackupAtUtc }, "尚未找到备份")], ["运行角色", health.role], ["显示时区", health.displayTimeZone], ["版本", health.appVersion]].forEach(([label, value]) => { const li = create("li"); li.append(create("span", "", label), create("strong", value === "ok" ? "health-ok" : "", value)); healthList.append(li); }); healthSection.append(healthList); columns.append(healthSection);
-      const accountsSection = create("section", "surface developer-section"); const accountsHeading = create("div", "section-heading"); const headingText2 = create("div"); headingText2.append(create("p", "eyebrow", "账户操作"), create("h2", "", "学习者账户")); accountsHeading.append(headingText2); accountsSection.append(accountsHeading); const createForm = create("form", "admin-create-form"); const name = create("input"); name.placeholder = "昵称"; name.maxLength = 16; name.required = true; const pin = create("input"); pin.type = "password"; pin.inputMode = "numeric"; pin.pattern = "[0-9]{4}"; pin.maxLength = 4; pin.placeholder = "四位 PIN"; pin.required = true; const add = create("button", "button button-primary", "创建账户"); add.type = "submit"; createForm.append(name, pin, add); createForm.addEventListener("submit", async (event) => { event.preventDefault(); add.disabled = true; try { await request("/api/admin/accounts", { method: "POST", body: JSON.stringify({ nickname: name.value, pin: pin.value }) }); toast("账户已创建。", "success"); renderDashboard(); } catch (error) { toast(error.message, "error"); add.disabled = false; } }); accountsSection.append(createForm);
+      const accountsSection = create("section", "surface developer-section"); const accountsHeading = create("div", "section-heading"); const headingText2 = create("div"); headingText2.append(create("p", "eyebrow", "账户操作"), create("h2", "", "学习者账户")); accountsHeading.append(headingText2); accountsSection.append(accountsHeading); const createForm = create("form", "admin-create-form"); const name = create("input"); name.placeholder = "昵称"; name.maxLength = 16; name.required = true; const pin = create("input"); pin.type = "tel"; pin.inputMode = "numeric"; pin.autocomplete = "off"; pin.pattern = "[0-9]{4}"; pin.maxLength = 4; pin.placeholder = "四位 PIN"; pin.required = true; const add = create("button", "button button-primary", "创建账户"); add.type = "submit"; createForm.append(name, pin, add); createForm.addEventListener("submit", async (event) => { event.preventDefault(); add.disabled = true; try { await request("/api/admin/accounts", { method: "POST", body: JSON.stringify({ nickname: name.value, pin: pin.value }) }); toast("账户已创建。", "success"); renderDashboard(); } catch (error) { toast(error.message, "error"); add.disabled = false; } }); accountsSection.append(createForm);
       const grid = create("div", "developer-accounts"); data.learners.forEach((learner) => { const card = create("article", "developer-account"); const header = create("header"); const headingAccount = create("div"); headingAccount.append(create("h3", "", learner.nickname), create("span", `account-status ${learner.status === "disabled" ? "disabled" : ""}`, learner.status === "disabled" ? "已停用" : "正常")); header.append(headingAccount); card.append(header); const facts = create("div", "admin-facts"); [["正确率", learner.totalAnswers ? `${learner.accuracy}%` : "暂无"], ["音素", `${learner.masteredCount}/44`], ["课程", `${learner.completedDays}/${learner.courseDays} 天`], ["答题", learner.totalAnswers]].forEach(([label, value]) => facts.append(create("span", "", `${label}：${value}`))); card.append(facts); const actions = create("div", "developer-actions"); actions.append(workspaceButton("重置 PIN", async () => { const next = window.prompt("输入新的四位学习者 PIN"); if (!next) return; try { await request(`/api/admin/accounts/${learner.id}/pin`, { method: "PUT", body: JSON.stringify({ pin: next }) }); toast("PIN 已更新。", "success"); } catch (error) { toast(error.message, "error"); } }), workspaceButton(learner.status === "disabled" ? "恢复" : "停用", async () => { const path = learner.status === "disabled" ? "restore" : "disable"; try { await request(`/api/admin/accounts/${learner.id}/${path}`, { method: "POST", body: JSON.stringify({ reason: "管理员操作" }) }); toast("账户状态已更新。", "success"); renderDashboard(); } catch (error) { toast(error.message, "error"); } }), workspaceButton("删除", async () => { if (!window.confirm(`确认永久删除 ${learner.nickname} 及其全部记录？`)) return; try { await request(`/api/admin/accounts/${learner.id}`, { method: "DELETE" }); toast("账户已删除。", "success"); renderDashboard(); } catch (error) { toast(error.message, "error"); } }, "button button-danger")); card.append(actions); grid.append(card); }); if (!data.learners.length) grid.append(create("p", "empty-state", "还没有学习者账户。")); accountsSection.append(grid); panel.append(accountsSection);
       data.learners.forEach((learner, index) => { const actions = grid.querySelectorAll(".developer-actions")[index]; if (!actions) return; const rename = workspaceButton("修改昵称", async () => { const nickname = window.prompt("输入新的学习者昵称", learner.nickname); if (nickname === null) return; try { await request(`/api/admin/accounts/${learner.id}`, { method: "PATCH", body: JSON.stringify({ nickname }) }); toast("昵称已更新。", "success"); renderDashboard(); } catch (error) { toast(error.message, "error"); } }); actions.prepend(rename); });
     } catch (error) { if (error.status === 403) { showLogin(); return; } renderErrorState(panel, error, renderDashboard, "管理数据没有加载完成"); }

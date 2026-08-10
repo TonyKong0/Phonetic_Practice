@@ -396,6 +396,12 @@ def create_app(test_config=None):
             "displayTimeZone": "Asia/Shanghai",
         }
 
+    def current_course_date():
+        configured_date = app.config.get("CURRENT_DATE")
+        if configured_date:
+            return date.fromisoformat(str(configured_date))
+        return datetime.now(DISPLAY_TIMEZONE).date()
+
     def require_account():
         user_id = account_id()
         if not user_id:
@@ -653,6 +659,10 @@ def create_app(test_config=None):
 
     def daily_progress(connection, user_id):
         plan = daily_sets()
+        account = connection.execute("SELECT created_at FROM accounts WHERE id = ?", (user_id,)).fetchone()
+        created_at = parse_db_timestamp(account["created_at"]) if account else None
+        anchor_date = created_at.astimezone(DISPLAY_TIMEZONE).date() if created_at else current_course_date()
+        scheduled_day = min(len(plan["days"]), max(1, (current_course_date() - anchor_date).days + 1))
         completed_question_ids = {
             row[0] for row in connection.execute(
                 "SELECT DISTINCT question_id FROM attempts WHERE account_id = ? AND question_id IS NOT NULL",
@@ -713,7 +723,7 @@ def create_app(test_config=None):
             recommended = min(started_incomplete, key=lambda item: item["day"])
         else:
             recommended = next((item for item in result if item["unlocked"] and not item["completed"]), result[-1])
-        return result, recommended["day"], active_by_day
+        return result, recommended["day"], active_by_day, scheduled_day
 
     def round_completion(connection, row):
         aggregate = connection.execute(
@@ -740,7 +750,7 @@ def create_app(test_config=None):
             "nextDayUnlocked": False,
         }
         if row["mode"] == "daily" and row["day_number"] < len(daily_sets()["days"]):
-            days, _, _ = daily_progress(connection, row["account_id"])
+            days, _, _, _ = daily_progress(connection, row["account_id"])
             next_day = next((item for item in days if item["day"] == row["day_number"] + 1), None)
             if next_day:
                 completion["nextDay"] = next_day["day"]
@@ -1102,7 +1112,7 @@ def create_app(test_config=None):
         user_id = account_id()
         if user_id:
             with db() as connection:
-                days, _, _ = daily_progress(connection, user_id)
+                days, _, _, _ = daily_progress(connection, user_id)
                 day = next(item for item in days if item["day"] == day_number)
             if not day["unlocked"]:
                 return redirect(f"/home?lockedDay={day_number}")
@@ -1524,7 +1534,7 @@ def create_app(test_config=None):
         if error:
             return error
         with db() as connection:
-            days, recommended_day, active_daily = daily_progress(connection, user_id)
+            days, recommended_day, active_daily, scheduled_day = daily_progress(connection, user_id)
             rounds = {"daily": [], "free": None, "review": None}
             for row in active_daily.values():
                 rounds["daily"].append(round_summary(connection, row, include_question=False))
@@ -1541,6 +1551,7 @@ def create_app(test_config=None):
             activeRounds=rounds,
             recommendedDaily={"day": recommended["day"], "currentIndex": recommended["resumeIndex"],
                               "total": recommended["questionCount"], "status": recommended["status"]},
+            scheduledDay=scheduled_day,
             pendingReviewCount=pending,
         )
 
@@ -1550,8 +1561,8 @@ def create_app(test_config=None):
         if error:
             return error
         with db() as connection:
-            result, recommended_day, _ = daily_progress(connection, user_id)
-        return jsonify(meta=daily_sets()["meta"], days=result, recommendedDay=recommended_day)
+            result, recommended_day, _, scheduled_day = daily_progress(connection, user_id)
+        return jsonify(meta=daily_sets()["meta"], days=result, recommendedDay=recommended_day, scheduledDay=scheduled_day)
 
     @app.post("/api/practice/rounds")
     def start_or_resume_round():
@@ -1567,7 +1578,7 @@ def create_app(test_config=None):
             return jsonify(error="没有找到这一天的每日训练。"), 404
         with db() as connection:
             if mode == "daily":
-                days, recommended_day, _ = daily_progress(connection, user_id)
+                days, recommended_day, _, _ = daily_progress(connection, user_id)
                 requested_day = next(item for item in days if item["day"] == day_number)
                 if not requested_day["unlocked"]:
                     return jsonify(

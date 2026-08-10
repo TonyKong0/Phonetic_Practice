@@ -35,13 +35,13 @@
           <span><strong>10</strong> 天课程</span><span><strong>24</strong> 题/天</span><span><strong>905</strong> 个词</span>
         </div>
       </div>
-      <form id="login-form" class="surface form-card">
+      <form id="login-form" class="surface form-card" autocomplete="off">
         <p class="eyebrow">学习者账户</p>
         <h2>继续练习</h2>
         <label for="login-name">昵称</label>
         <input id="login-name" name="learner-nickname" maxlength="16" required autocomplete="off" placeholder="例如：小米">
         <label for="login-pin">四位 PIN</label>
-        <input id="login-pin" name="learner-access-code" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="one-time-code" placeholder="输入四位数字">
+        <input id="login-pin" name="learner-pin" type="tel" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off" placeholder="输入四位数字">
         <div class="remember-row"><label><input id="remember-nickname" type="checkbox" checked> 在此设备记住昵称</label><button id="forget-nickname" class="text-button" type="button" hidden>忘记昵称</button></div>
         <button class="button button-primary button-wide" type="submit">进入学习首页</button>
         <p id="login-message" class="form-message" aria-live="polite"></p>
