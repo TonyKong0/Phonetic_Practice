@@ -45,6 +45,7 @@ PARENT_SESSION_TTL = 20 * 60
 DISPLAY_TIMEZONE = ZoneInfo("Asia/Shanghai")
 ROLE_LEARNER = "learner"
 ROLE_ADMIN = "admin"
+PRACTICE_CONTENT_FORMAT_VERSION = "2"
 
 
 def parse_bool(value, default=False):
@@ -81,6 +82,7 @@ def create_app(test_config=None):
         SESSION_COOKIE_SECURE=parse_bool(configured_cookie_secure, default=environment == "production"),
         SESSION_COOKIE_SAMESITE="Lax",
         MAX_CONTENT_LENGTH=32 * 1024,
+        PRACTICE_CONTENT_FORMAT_VERSION=PRACTICE_CONTENT_FORMAT_VERSION,
     )
     if test_config:
         app.config.update(test_config)
@@ -107,6 +109,21 @@ def create_app(test_config=None):
             raise RuntimeError("生产环境必须启用 PHONICS_SESSION_COOKIE_SECURE。")
 
     content_cache = {}
+
+    def practice_content_version():
+        configured = app.config.get("PRACTICE_CONTENT_VERSION")
+        if configured:
+            return str(configured)
+        digest = hashlib.sha256()
+        digest.update(f"question-format:{app.config['PRACTICE_CONTENT_FORMAT_VERSION']}\n".encode("utf-8"))
+        for config_key in ("WORDS_FILE", "DAILY_SETS_FILE"):
+            path = Path(app.config[config_key])
+            digest.update(f"{config_key}:{path.name}\n".encode("utf-8"))
+            digest.update(path.read_bytes())
+        return digest.hexdigest()
+
+    current_practice_content_version = practice_content_version()
+    app.config["PRACTICE_CONTENT_VERSION"] = current_practice_content_version
 
     def rate_limit_key():
         forwarded = request.headers.get("X-Forwarded-For", "").split(",", 1)[0].strip()
@@ -230,6 +247,7 @@ def create_app(test_config=None):
                     account_id INTEGER NOT NULL,
                     mode TEXT NOT NULL CHECK(mode IN ('daily', 'free', 'review')),
                     day_number INTEGER,
+                    content_version TEXT,
                     status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'complete')),
                     current_index INTEGER NOT NULL DEFAULT 0,
                     total INTEGER NOT NULL,
@@ -302,6 +320,8 @@ def create_app(test_config=None):
             round_columns = table_columns(connection, "practice_rounds")
             if "updated_at" not in round_columns:
                 connection.execute("ALTER TABLE practice_rounds ADD COLUMN updated_at TEXT")
+            if "content_version" not in round_columns:
+                connection.execute("ALTER TABLE practice_rounds ADD COLUMN content_version TEXT")
             connection.execute("UPDATE practice_rounds SET updated_at = COALESCE(updated_at, created_at)")
             round_question_columns = table_columns(connection, "practice_round_questions")
             if "xp_awarded" not in round_question_columns:
@@ -311,6 +331,21 @@ def create_app(test_config=None):
                 """CREATE INDEX IF NOT EXISTS practice_rounds_active_index
                    ON practice_rounds(account_id, mode, day_number, status, updated_at DESC, created_at DESC)"""
             )
+            stale_round_ids = [row[0] for row in connection.execute(
+                """SELECT id FROM practice_rounds
+                   WHERE status = 'active' AND (content_version IS NULL OR content_version != ?)""",
+                (current_practice_content_version,),
+            )]
+            if stale_round_ids:
+                placeholders = ",".join("?" for _ in stale_round_ids)
+                connection.execute(
+                    f"DELETE FROM practice_round_questions WHERE round_id IN ({placeholders})",
+                    stale_round_ids,
+                )
+                connection.execute(
+                    f"DELETE FROM practice_rounds WHERE id IN ({placeholders})",
+                    stale_round_ids,
+                )
             # Existing daily answers already contributed XP in prior releases. Record them
             # as zero-value awards so a replay cannot grant XP a second time.
             connection.execute("""
@@ -832,9 +867,9 @@ def create_app(test_config=None):
         if not bundles or any(bundle is None for bundle in bundles):
             return None
         connection.execute(
-            """INSERT INTO practice_rounds(id, account_id, mode, day_number, total, updated_at)
-               VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)""",
-            (round_id, user_id, mode, day_number, len(bundles)),
+            """INSERT INTO practice_rounds(id, account_id, mode, day_number, content_version, total, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)""",
+            (round_id, user_id, mode, day_number, current_practice_content_version, len(bundles)),
         )
         for position, bundle in enumerate(bundles):
             persist_round_question(connection, round_id, position, *bundle, review_item_id=review_item_ids[position] if mode == "review" else None)

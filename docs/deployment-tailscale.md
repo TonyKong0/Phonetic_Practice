@@ -173,6 +173,20 @@ python scripts/import_runtime_database.py \
   --database /var/lib/sound-step/phonics.db
 ~~~
 
+题目内容版本升级后，应用启动会自动清理未完成的旧版本练习轮次并按新版重建；已完成轮次和作答历史不会被清理。若需要为指定学习者重置自由练习及未完成第 5 天每日轮次，先预览再确认：
+
+~~~bash
+python scripts/reset_account_rounds.py \
+  --database /var/lib/sound-step/phonics.db \
+  --nickname '星中池'
+python scripts/reset_account_rounds.py \
+  --database /var/lib/sound-step/phonics.db \
+  --nickname '星中池' \
+  --confirm
+~~~
+
+该维护脚本必须在应用停止写入时执行，并且只删除练习轮次和持久化题目；作答、XP、贴纸、掌握度和错题记录保留。
+
 这些命令都要求显式路径，不会自动寻找仓库中的 data/phonics.db。
 
 ## 未来云端迁移 runbook

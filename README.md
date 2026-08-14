@@ -86,4 +86,18 @@ node --check static/app.js
 
 数据库备份、恢复和导入脚本位于 `scripts/`。所有操作都要求显式数据库路径；完整的备份恢复流程见 [docs/deployment-tailscale.md](docs/deployment-tailscale.md)。
 
+重置指定学习者的自由练习轮次和未完成第 5 天每日轮次前，先完成数据库备份；命令默认只预览，添加 `--confirm` 才会执行删除：
+
+```bash
+.venv/bin/python scripts/reset_account_rounds.py \
+  --database /var/lib/sound-step/phonics.db \
+  --nickname '星中池'
+.venv/bin/python scripts/reset_account_rounds.py \
+  --database /var/lib/sound-step/phonics.db \
+  --nickname '星中池' \
+  --confirm
+```
+
+该命令只删除练习轮次及其持久化题目，不删除作答历史、XP、贴纸、掌握度或错题记录。
+
 内容来源、题集和音频约束见 [CONTEXT.md](CONTEXT.md)、[AI_Phonics_Tutor_PRD.md](AI_Phonics_Tutor_PRD.md) 与 [docs/phoneme-audio.md](docs/phoneme-audio.md)。

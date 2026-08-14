@@ -11,6 +11,7 @@ from unittest import mock
 from flask.testing import FlaskClient
 
 from app import PARENT_SESSION_TTL, ROOT, create_app
+from scripts.database_utils import release_database_lock
 
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -262,6 +263,30 @@ class PersistentPracticeTest(AppTestCase):
             self.assertNotIn("questions", current_session)
             self.assertNotIn("answer", json.dumps(dict(current_session)))
 
+    def test_stale_active_round_is_rebuilt_without_losing_attempt_history(self):
+        started = self.post_round("free").json["round"]
+        self.assertEqual(self.round_answer(self.client, started).json["xpAwarded"], 10)
+        with sqlite3.connect(self.database) as connection:
+            connection.execute(
+                "UPDATE practice_rounds SET content_version = 'old-content-version' WHERE id = ?",
+                (started["id"],),
+            )
+            attempt_count = connection.execute("SELECT COUNT(*) FROM attempts").fetchone()[0]
+            xp_count = connection.execute("SELECT COUNT(*) FROM xp_awards").fetchone()[0]
+        release_database_lock(self.app.extensions["database_lock_handle"])
+        refreshed_app = self.make_app(DATABASE=str(self.database))
+        refreshed_client = refreshed_app.test_client()
+        self.login(refreshed_client)
+        with sqlite3.connect(self.database) as connection:
+            self.assertIsNone(connection.execute(
+                "SELECT 1 FROM practice_rounds WHERE id = ?", (started["id"],)
+            ).fetchone())
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM attempts").fetchone()[0], attempt_count)
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM xp_awards").fetchone()[0], xp_count)
+        rebuilt = self.post_round("free", client=refreshed_client).json["round"]
+        self.assertNotEqual(rebuilt["id"], started["id"])
+        release_database_lock(refreshed_app.extensions["database_lock_handle"])
+
     def test_duplicate_submission_is_idempotent_and_xp_is_awarded_once(self):
         round_data = self.post_round("daily", 1).json["round"]
         first = self.round_answer(self.client, round_data)
@@ -468,13 +493,13 @@ class MigrationTest(AppTestCase):
                 "xp_award": connection.execute("SELECT xp FROM xp_awards WHERE award_key = 'daily:legacy-question'").fetchone()[0],
                 "attempt": connection.execute("SELECT selected_answer FROM attempts WHERE question_id = 'legacy-question'").fetchone()[0],
                 "feedback": connection.execute("SELECT description FROM feedback").fetchone()[0],
-                "round": connection.execute("SELECT id FROM practice_rounds").fetchone()[0],
-                "round_question": connection.execute("SELECT answer FROM practice_round_questions").fetchone()[0],
+                "round": connection.execute("SELECT id FROM practice_rounds").fetchone(),
+                "round_question": connection.execute("SELECT answer FROM practice_round_questions").fetchone(),
                 "review": connection.execute("SELECT status FROM review_items").fetchone()[0],
             }
         self.assertEqual((xp, level), (250, 3))
         self.assertTrue({"practice_rounds", "practice_round_questions", "review_items"}.issubset(tables))
-        self.assertEqual(preserved, {"xp_award": 10, "attempt": "hat", "feedback": "旧反馈记录", "round": "legacy-round", "round_question": "hat", "review": "pending"})
+        self.assertEqual(preserved, {"xp_award": 10, "attempt": "hat", "feedback": "旧反馈记录", "round": None, "round_question": None, "review": "pending"})
         self.assertEqual(app.config["DATABASE"], str(legacy))
 
 
